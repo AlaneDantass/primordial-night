@@ -26,7 +26,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.poo.primordialnight.entity.ai.goal.TeleportBehindTargetGoal;
 import net.poo.primordialnight.entity.ai.goal.YmaPytuAttackGoal;
+import net.poo.primordialnight.PrimordialNightMod;
 import net.poo.primordialnight.entity.enums.BossPhase;
+import net.poo.primordialnight.entity.exceptions.InvalidBossPhaseException;
 
 /**
  * Main Boss Entity: Yma-Pytu, The First Night (Titanic Void Golem of The End).
@@ -265,8 +267,18 @@ public class YmaPytuBossEntity extends Monster {
         return this.entityData.get(ATTACKING);
     }
 
+    /**
+     * Graceful Degradation: se o id de fase vier inválido, o erro é capturado pelo try/catch,
+     * registrado no log e o boss continua na PHASE_ONE para a luta seguir sem fechar o jogo.
+     */
     public BossPhase getBossPhase() {
-        return BossPhase.fromId(this.entityData.get(DATA_PHASE));
+        int phaseId = this.entityData.get(DATA_PHASE);
+        try {
+            return BossPhase.fromId(phaseId);
+        } catch (InvalidBossPhaseException exception) {
+            PrimordialNightMod.LOGGER.error("Falha ao ler a fase do boss, usando PHASE_ONE: {}", exception.getMessage());
+            return BossPhase.PHASE_ONE;
+        }
     }
 
     public void setBossPhase(BossPhase newPhase) {
@@ -284,11 +296,11 @@ public class YmaPytuBossEntity extends Monster {
 -Efeito Visual da Fúria: Disparo das partículas de portal na altura do peito do Boss (𝑌+1.5).
 */
 
-//! Plano: Graceful Degradation e tolerância a falhas
+//! Graceful Degradation e tolerância a falhas (implementado em getBossPhase() e InvalidBossPhaseException)
 /*
-Vamos criar uma exceção personalizada que herda de Exception (exceção verificada, "checked").
+Criamos uma exceção personalizada que herda de Exception (exceção verificada, "checked").
 Com Exception o compilador obriga a tratar o erro (try/catch ou throws); com RuntimeException
 esse tratamento não seria obrigatório e uma falha não tratada derrubaria o jogo.
-Por isso vamos usar um bloco try/catch: se o fromId lançar a exceção, o erro é capturado antes
+Por isso usamos um bloco try/catch: se o fromId lançar a exceção, o erro é capturado antes
 de derrubar o jogo, a falha é registrada no log e o boss continua no PHASE_ONE para a luta seguir.
 */

@@ -8,6 +8,7 @@ import net.poo.primordialnight.entity.ai.attack.GravityOrbAttack;
 import net.poo.primordialnight.entity.ai.attack.VoidSlamAttack;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,10 +33,11 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
     public YmaPytuAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
         super(mob, speedModifier, followingTargetEvenIfNotSeen);
         this.bossEntity = (YmaPytuBossEntity) mob;
-        this.attackStrategies = List.of(
-                new VoidSlamAttack(),
-                new GravityOrbAttack()
-        );
+        // ArrayList: lista dinâmica de estratégias. A ordem de inserção define a prioridade
+        // (VoidSlam de perto primeiro, GravityOrb à distância depois). Um novo ataque só precisa ser adicionado aqui.
+        this.attackStrategies = new ArrayList<>();
+        this.attackStrategies.add(new VoidSlamAttack());
+        this.attackStrategies.add(new GravityOrbAttack());
     }
 
     @Override
