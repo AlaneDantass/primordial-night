@@ -18,7 +18,18 @@ import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.procedures.SanctuaryArenaBuilderProcedure;
 import net.poo.primordialnight.procedures.TotemStructureValidator;
 
-
+/**
+ * Listens to Forge game events on the main Forge Event Bus.
+ * Implements the Team's Totem + Ender Dragon Egg Summoning Ritual.
+ *
+ * Responsible: Dev 4
+ * OOP Concepts: Event-Driven Architecture (@SubscribeEvent), delegation to TotemStructureValidator
+ * and SanctuaryArenaBuilderProcedure.
+ *
+ * Reference:
+ * - Yma-Pytu, A Primeira Noite.pdf (Section 2.B)
+ * - GUIA_BOAS_PRATICAS_ROMHENRI.md (Section 6.4 & Section 7 #6 Dimension check)
+ */
 @Mod.EventBusSubscriber(modid = PrimordialNightMod.MOD_ID)
 public class ModEvents {
 
