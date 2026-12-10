@@ -127,6 +127,12 @@ public class GravityOrbProjectileEntity extends AbstractHurtingProjectile {
      * Necessário para AbstractHurtingProjectile não registrar colisões indesejadas.
      */
     @Override
+    protected boolean shouldBurn() {
+        // Sem fogo: o orbe é energia do vazio, não uma bola de fogo
+        return false;
+    }
+
+    @Override
     public boolean isPickable() {
         return false;
     }

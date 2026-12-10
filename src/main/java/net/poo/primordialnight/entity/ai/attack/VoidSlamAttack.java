@@ -35,6 +35,18 @@ public class VoidSlamAttack extends AbstractBossAttack {
         super(SLAM_COOLDOWN_TICKS, SLAM_BASE_DAMAGE, BossPhase.PHASE_ONE);
     }
 
+    /**
+     * O Pisão só faz sentido de perto: exige que o alvo esteja dentro do raio do shockwave.
+     * Sem essa checagem o VoidSlam (primeiro da lista) sempre seria escolhido e o GravityOrb nunca sairia.
+     */
+    @Override
+    public boolean canUseAttack(YmaPytuBossEntity boss, LivingEntity target) {
+        if (!super.canUseAttack(boss, target)) {
+            return false;
+        }
+        return boss.distanceToSqr(target) <= SHOCKWAVE_RADIUS * SHOCKWAVE_RADIUS;
+    }
+
     @Override
     protected void executeAttack(YmaPytuBossEntity boss, LivingEntity target) {
         // ── 1. Buscar todas as LivingEntity dentro do raio do shockwave ──────────

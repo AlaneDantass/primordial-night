@@ -1,5 +1,7 @@
 package net.poo.primordialnight.entity.enums;
 
+import net.poo.primordialnight.entity.exceptions.InvalidBossPhaseException;
+
 /**
  * Typed Enum representing the combat state machine of Yma-Pytu (The First Night).
  * Eliminates magic numbers when checking boss health thresholds and phase transitions.
@@ -50,22 +52,19 @@ public enum BossPhase {
         return this.shouldDarkenSky;
     }
 
-    public static BossPhase fromId(int id) {
+    /**
+     * Converte o id recebido pelo SynchedEntityData de volta para a constante do enum.
+     *
+     * @throws InvalidBossPhaseException se o id não corresponder a nenhuma fase
+     *         (pacote corrompido ou versões diferentes do mod entre cliente e servidor).
+     *         Quem chama é obrigado a tratar: veja YmaPytuBossEntity.getBossPhase().
+     */
+    public static BossPhase fromId(int id) throws InvalidBossPhaseException {
         for (BossPhase phase : values()) {
             if (phase.phaseId == id) {
                 return phase;
             }
         }
-        return PHASE_ONE;
+        throw new InvalidBossPhaseException(id);
     }
-    // !Poderíamos usar uma exceção para argumento inválido aqui, para caso seja passado um id errado para  a Phase.Na classe YmaPytuBossEntity, nós chamamos 
-    // !a fase do boss e o identificador da fase é o this.entityData.get(DATA_PHASE). onde o entityData, placa de rede do mine que envia o id da mudança de fase do 
-    // !sevidor para o Cliente (tela do jogador) e guarda o idPhase em entityData. Na renderização o dev 3 projeta
-    // !o que vai aparecer na tela.
-    // !Caso haja alguma falha de comunicação entre essas classes que dependem da placa de rede do mine, seja por uma dessincronização entre versões do mod, ou corrupções
-    // !de pacotes, precisamos lidar com as falhas de forma a não interromper o jogo.
-
-    // !COMO???
-    /*podemos manter o boss sempre na fase 1, que já é padrão e não vai exigir essa mudança entre cliente e servidor, então a vida do boos continua caindo 
-    até zerar, e o fluxo de batalha fica bem mais simples. ao final da batalha pode aparecer uma notificação ao jogador sobre a falha */
 }
