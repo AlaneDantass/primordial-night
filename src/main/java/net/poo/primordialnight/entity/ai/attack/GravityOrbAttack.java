@@ -1,5 +1,6 @@
 package net.poo.primordialnight.entity.ai.attack;
 
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,6 +40,10 @@ public class GravityOrbAttack extends AbstractBossAttack {
         return BossAnimation.CAST;
     }
 
+    // Altura do vazio no peito do modelo (44 px de 16 = 2,75 blocos) e distância à frente do corpo
+    private static final double ORB_CHEST_HEIGHT = 2.75D;
+    private static final double ORB_FORWARD_OFFSET = 1.0D;
+
     @Override
     public int getWindupTicks() {
         return CAST_WINDUP_TICKS;
@@ -46,21 +51,27 @@ public class GravityOrbAttack extends AbstractBossAttack {
 
     @Override
     protected void executeAttack(YmaPytuBossEntity boss, LivingEntity target) {
-        // ── 1. Calcular vetor de direção do olho do boss ao centro do alvo ────────
-        // getEyeY() = altura dos olhos do boss (ponto de disparo)
+        // ── 1. Ponto de disparo: o vazio do peito do boss, um pouco à frente do corpo ──
+        Vec3 look = Vec3.directionFromRotation(0.0F, boss.yBodyRot);
+        double startX = boss.getX() + look.x * ORB_FORWARD_OFFSET;
+        double startY = boss.getY() + ORB_CHEST_HEIGHT;
+        double startZ = boss.getZ() + look.z * ORB_FORWARD_OFFSET;
+
+        // Direção do ponto de disparo ao centro do alvo
         // target.getY() + target.getBbHeight() / 2.0 = centro vertical do alvo
-        double dx = target.getX()  - boss.getX();
-        double dy = (target.getY() + target.getBbHeight() / 2.0) - boss.getEyeY();
-        double dz = target.getZ()  - boss.getZ();
+        double dx = target.getX() - startX;
+        double dy = (target.getY() + target.getBbHeight() / 2.0) - startY;
+        double dz = target.getZ() - startZ;
 
         // ── 2. Instanciar o projétil apontando na direção calculada ───────────────
-        // O construtor posiciona o orbe na altura dos olhos do boss
-        // e usa (dx, dy, dz) como vetor de movimento inicial
+        // O construtor do Minecraft coloca o orbe nos PÉS do boss; com a direção apontando
+        // para baixo ele batia no chão na hora. Por isso reposicionamos no peito logo em seguida.
         GravityOrbProjectileEntity orb = new GravityOrbProjectileEntity(
                 ModEntities.GRAVITY_ORB_PROJECTILE.get(),
                 boss, dx, dy, dz,
                 boss.level()
         );
+        orb.setPos(startX, startY, startZ);
 
         // ── 3. Spawnar no mundo e tocar som de disparo ────────────────────────────
         boss.level().addFreshEntity(orb);

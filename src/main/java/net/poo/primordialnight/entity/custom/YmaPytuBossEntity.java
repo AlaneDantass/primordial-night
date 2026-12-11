@@ -25,6 +25,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.poo.primordialnight.entity.ai.goal.TeleportBehindTargetGoal;
 import net.poo.primordialnight.entity.ai.goal.YmaPytuAttackGoal;
 import net.poo.primordialnight.PrimordialNightMod;
@@ -132,8 +133,10 @@ public class YmaPytuBossEntity extends Monster {
     @Override
     protected void registerGoals() { //quantifica a prioridade do cérebro do boss (goal=meta/objetivo)
         this.goalSelector.addGoal(0, new FloatGoal(this)); //boair na água caso caia
-        this.goalSelector.addGoal(1, new YmaPytuAttackGoal(this, 1.0D, true)); //atacar o alvo é prioridade 1 
-        this.goalSelector.addGoal(2, new TeleportBehindTargetGoal(this)); // telepostar indo atrás do alvo
+        // O teleporte vem antes do ataque: os dois usam os controles de movimento, e com o ataque na frente
+        // o teleporte nunca começava. Ele só dispara quando o alvo está a 12+ blocos e nenhum ataque está em preparo.
+        this.goalSelector.addGoal(1, new TeleportBehindTargetGoal(this)); // teleportar indo atrás do alvo
+        this.goalSelector.addGoal(2, new YmaPytuAttackGoal(this, 1.0D, true)); //atacar o alvo
         this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 16.0F)); 
         this.goalSelector.addGoal(8, new RandomLookAroundGoal(this)); //olhar ao redor atoa, caso nada esteja acontecendo
 
@@ -430,6 +433,8 @@ public class YmaPytuBossEntity extends Monster {
         ItemEntity itemEntity = super.spawnAtLocation(stack, 0.0F);
         if (itemEntity != null) {
             itemEntity.setNoGravity(true);
+            // O jogo lança todo item com um impulso para cima; sem gravidade ele subiria ~10 blocos e ficaria fora de alcance
+            itemEntity.setDeltaMovement(Vec3.ZERO);
             itemEntity.setGlowingTag(true);
             itemEntity.setExtendedLifetime();
         }
