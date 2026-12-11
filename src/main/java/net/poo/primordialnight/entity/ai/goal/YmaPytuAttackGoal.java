@@ -7,6 +7,8 @@ import net.poo.primordialnight.entity.ai.attack.BossAttackAction;
 import net.poo.primordialnight.entity.ai.attack.GravityOrbAttack;
 import net.poo.primordialnight.entity.ai.attack.VoidSlamAttack;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
+import net.poo.primordialnight.entity.enums.BossAnimation;
+import net.poo.primordialnight.entity.enums.BossPhase;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,14 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
     private BossAttackAction pendingAttack = null;
     private int windupTicksRemaining = 0;
 
+    // Golpe corpo a corpo com preparo: a animação começa e o dano só sai no impacto dela
+    private static final int MELEE_WINDUP_TICKS = 13;        // impacto do YMA_PYTU_ATTACK_V2 em 0,63 s
+    private static final int HELD_MELEE_WINDUP_TICKS = 29;   // impacto do YMA_PYTU_ATTACK_HELD em 1,43 s (fase 2)
+    private static final int MELEE_RECOVERY_TICKS = 25;      // o boss fica curvado depois do golpe
+    private static final double MELEE_HIT_TOLERANCE_SQR = 4.0D; // o alvo pode recuar um pouco durante o preparo
+    private int meleeWindupTicks = 0;
+    private int meleeCooldownTicks = 0;
+
     public YmaPytuAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
         super(mob, speedModifier, followingTargetEvenIfNotSeen);
         this.bossEntity = (YmaPytuBossEntity) mob;
@@ -44,16 +54,59 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
         this.attackStrategies.add(new GravityOrbAttack());
     }
 
+    /**
+     * Polimorfismo: substitui o golpe instantâneo do MeleeAttackGoal por um golpe com preparo.
+     * Aqui só começa a animação; o dano sai em tick(), quando a animação chega no impacto.
+     */
+    @Override
+    protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
+        if (this.meleeWindupTicks > 0 || this.meleeCooldownTicks > 0 || this.pendingAttack != null
+                || this.bossEntity.isEnrageTransitioning()) {
+            return;
+        }
+        if (distToEnemySqr <= this.getAttackReachSqr(enemy)) {
+            // Na fase 2, metade dos golpes segura o braço no alto antes de descer (quebra o ritmo)
+            boolean heldStrike = this.bossEntity.getBossPhase() == BossPhase.ENRAGED && this.mob.getRandom().nextBoolean();
+            this.bossEntity.playAnimation(heldStrike ? BossAnimation.ATTACK_HELD : BossAnimation.ATTACK);
+            this.bossEntity.setAttacking(true);
+            this.meleeWindupTicks = heldStrike ? HELD_MELEE_WINDUP_TICKS : MELEE_WINDUP_TICKS;
+        }
+    }
+
     @Override
     public void tick() {
+        // Transição para a fase 2: nenhum ataque e nenhum passo até a animação terminar
+        if (this.bossEntity.isEnrageTransitioning()) {
+            this.cancelPendingAttacks();
+            this.mob.getNavigation().stop();
+            return;
+        }
+
         super.tick();
 
         // Decrementa o cooldown global de ataques especiais a cada tick
         if (this.specialAttackCooldownTicks > 0) {
             --this.specialAttackCooldownTicks;
         }
+        if (this.meleeCooldownTicks > 0) {
+            --this.meleeCooldownTicks;
+        }
 
         LivingEntity target = this.bossEntity.getTarget();
+
+        // ── 0. Golpe corpo a corpo em preparação: fica parado e bate no impacto da animação ──
+        if (this.meleeWindupTicks > 0) {
+            this.mob.getNavigation().stop();
+            if (--this.meleeWindupTicks == 0) {
+                if (target != null && target.isAlive()
+                        && this.mob.distanceToSqr(target) <= this.getAttackReachSqr(target) + MELEE_HIT_TOLERANCE_SQR) {
+                    this.mob.doHurtTarget(target);
+                }
+                this.meleeCooldownTicks = MELEE_RECOVERY_TICKS;
+                this.bossEntity.setAttacking(false);
+            }
+            return;
+        }
 
         // ── 1. Ataque em preparação: espera a animação chegar no momento do impacto ──
         if (this.pendingAttack != null) {
@@ -94,8 +147,13 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
 
     @Override
     public void stop() {
-        this.pendingAttack = null;
-        this.bossEntity.setAttacking(false);
+        this.cancelPendingAttacks();
         super.stop();
+    }
+
+    private void cancelPendingAttacks() {
+        this.pendingAttack = null;
+        this.meleeWindupTicks = 0;
+        this.bossEntity.setAttacking(false);
     }
 }
