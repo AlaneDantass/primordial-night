@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
@@ -74,6 +73,21 @@ public class YmaPytuBossEntity extends Monster {
     public final AnimationState castAnimationState = new AnimationState();
     public final AnimationState enrageAnimationState = new AnimationState();
     public final AnimationState deathAnimationState = new AnimationState();
+    public final AnimationState attackHeldAnimationState = new AnimationState();
+    public final AnimationState teleportAnimationState = new AnimationState();
+
+    // Transições suaves (só no cliente): a animação de combate entra em 3 ticks e sai em 6,
+    // enquanto o IDLE faz o contrário. Evita o "pulo" de pose quando uma animação começa ou termina.
+    private static final float COMBAT_FADE_IN_TICKS = 3.0F;
+    private static final float COMBAT_FADE_OUT_TICKS = 6.0F;
+    private AnimationState activeCombatState = null;
+    private int combatStartTick = 0;
+    private int combatEndTick = 0;
+
+    // Transição para a fase 2 (só no servidor): o boss fica parado enquanto a animação ENRAGE (6,6 s) toca.
+    // A ruptura da animação acontece em 4,4 s; é nesse tick que sai a explosão de partículas.
+    private static final int ENRAGE_RUPTURE_TICK = 88;
+    private int enrageTransitionTicks = 0;
 
     //
     //
@@ -141,8 +155,43 @@ public class YmaPytuBossEntity extends Monster {
 
     //RENDERIZAÇÃO DOS GRÁFICOS
     private void setupAnimationStates() {
-        // A respiração (IDLE) fica sempre em loop; os ataques são somados por cima pelo modelo
+        // O IDLE fica sempre em loop; o modelo diminui o peso dele enquanto um ataque toca
         this.idleAnimationState.startIfStopped(this.tickCount);
+
+        // Terminada a animação de combate (e o tempo de saída suave), desliga o AnimationState
+        if (this.activeCombatState != null && this.activeCombatState != this.deathAnimationState
+                && this.tickCount > this.combatEndTick + COMBAT_FADE_OUT_TICKS) {
+            this.activeCombatState.stop();
+            this.activeCombatState = null;
+        }
+    }
+
+    private void startCombatAnimation(AnimationState state, int durationTicks) {
+        this.stopCombatAnimations();
+        state.start(this.tickCount);
+        this.activeCombatState = state;
+        this.combatStartTick = this.tickCount;
+        this.combatEndTick = this.tickCount + durationTicks;
+    }
+
+    /**
+     * Peso (0 a 1) da animação de combate atual: sobe nos primeiros ticks e desce depois do fim.
+     * ageInTicks já inclui o partialTick, então a mistura fica suave entre os quadros.
+     */
+    public float getCombatAnimationWeight(float ageInTicks) {
+        if (this.activeCombatState == null) {
+            return 0.0F;
+        }
+        if (this.activeCombatState == this.deathAnimationState) {
+            return 1.0F;
+        }
+        float fadeIn = Math.min(1.0F, (ageInTicks - this.combatStartTick) / COMBAT_FADE_IN_TICKS);
+        float fadeOut = 1.0F - Math.max(0.0F, (ageInTicks - this.combatEndTick) / COMBAT_FADE_OUT_TICKS);
+        return Math.max(0.0F, Math.min(fadeIn, fadeOut));
+    }
+
+    public float getIdleAnimationWeight(float ageInTicks) {
+        return 1.0F - this.getCombatAnimationWeight(ageInTicks);
     }
 
     /**
@@ -167,37 +216,31 @@ public class YmaPytuBossEntity extends Monster {
             if (eventId == EntityEvent.DEATH) {
                 this.stopCombatAnimations();
                 this.deathAnimationState.start(this.tickCount);
+                this.activeCombatState = this.deathAnimationState;
             }
             super.handleEntityEvent(eventId);
             return;
         }
 
-        this.stopCombatAnimations();
-        switch (animation) {
-            case ATTACK -> this.attackAnimationState.start(this.tickCount);
-            case SLAM -> this.slamAnimationState.start(this.tickCount);
-            case CAST -> this.castAnimationState.start(this.tickCount);
-            case ENRAGE -> this.enrageAnimationState.start(this.tickCount);
-        }
+        AnimationState state = switch (animation) {
+            case ATTACK -> this.attackAnimationState;
+            case ATTACK_HELD -> this.attackHeldAnimationState;
+            case SLAM -> this.slamAnimationState;
+            case CAST -> this.castAnimationState;
+            case ENRAGE -> this.enrageAnimationState;
+            case TELEPORT -> this.teleportAnimationState;
+        };
+        this.startCombatAnimation(state, animation.getDurationTicks());
     }
 
     private void stopCombatAnimations() {
         this.attackAnimationState.stop();
+        this.attackHeldAnimationState.stop();
         this.slamAnimationState.stop();
         this.castAnimationState.stop();
         this.enrageAnimationState.stop();
-    }
-
-    /**
-     * Golpe corpo a corpo (chamado pelo MeleeAttackGoal): toca a animação ATTACK,
-     * a não ser que um ataque especial (Pisão ou Esferas) já esteja em andamento.
-     */
-    @Override
-    public boolean doHurtTarget(Entity target) {
-        if (!this.isAttacking()) {
-            this.playAnimation(BossAnimation.ATTACK);
-        }
-        return super.doHurtTarget(target);
+        this.teleportAnimationState.stop();
+        this.activeCombatState = null;
     }
 
     /**
@@ -234,21 +277,20 @@ public class YmaPytuBossEntity extends Monster {
 
         //!Nesse método ele verifica a transição para o modo fúria
         //método executado 20x por seg, então só entra no if se ele tiver na fase 1.
-        if( this.getHealth()<=this.getMaxHealth()*ENRAGED_HEALTH_THRESHOLD_RATIO && this.getBossPhase()== BossPhase.PHASE_ONE){ 
-            this.playAnimation(BossAnimation.ENRAGE); // rugido de transição (YMA_PYTU_ENRAGE)
+        if (this.getHealth() <= this.getMaxHealth() * ENRAGED_HEALTH_THRESHOLD_RATIO && this.getBossPhase() == BossPhase.PHASE_ONE) {
+            this.playAnimation(BossAnimation.ENRAGE); // transição de 6,6 s (YMA_PYTU_ENRAGE_V2)
             this.setBossPhase(BossPhase.ENRAGED); //Não precisei enviar os parâmetros, pois como o bossPhase é um enum, ele já tem a fase com os parâmetros definidos.
-            this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED*BossPhase.ENRAGED.getSpeedMultiplier());
-        // ! ENCAPSULAMENTO: não é possível ter setHealther pois efeitos temporários(muito usados no minecraft) deixariam a lógica do jogo muito bagunçada
-        //this.getAttribute(Attributes.MOVEMENT_SPEED) retorna uma instância padrão que genrencia a velocidade desse monstro específico
-        //setBaseValue: por padrão o minecraft já tem uma velocidade padrão dele, precisamos chamar o set pra isso
-        //BossPhase.ENRAGED.getSpeedMultiplier() :pega o multiplicador 
+            this.enrageTransitionTicks = BossAnimation.ENRAGE.getDurationTicks();
+            this.setAttacking(false);
+        }
 
+        // Durante a transição ele fica parado: o silêncio antes da ruptura faz parte da luta
+        if (this.enrageTransitionTicks > 0) {
+            this.getNavigation().stop();
+            int elapsedTicks = BossAnimation.ENRAGE.getDurationTicks() - this.enrageTransitionTicks;
 
-        //BossPhase: É uma tabela de consulta.
-        //Attributes.MOVEMENT_SPEED: etiqueta que especidifa o que exatamente ele tá falando no jogo, que é a velocidade de andar
-        //this.getAttribute: É o objeto real na memória daquele monstro específico que
-            //! Efeito de Explosão no modo fúria
-            if (this.level() instanceof ServerLevel serverLevel) {
+            //! Efeito de Explosão no modo fúria, no tick da ruptura da animação (4,4 s)
+            if (elapsedTicks == ENRAGE_RUPTURE_TICK && this.level() instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(
                 ParticleTypes.PORTAL, // 1. O tipo da partícula (partículas roxas do portal)
                 this.getX(),          // 2. Coordenada X (onde o Boss está)
@@ -257,10 +299,25 @@ public class YmaPytuBossEntity extends Monster {
                 50,                   // 5. Quantidade de partículas (uma explosão de 50)
                 0.5, 0.5, 0.5,        // 6. Espalhamento (meio bloco para cada lado)
                 0.1                   // 7. Velocidade em que elas voam
-            );
+                );
             }
-        
+
+            if (--this.enrageTransitionTicks == 0) {
+                // Fim da transição: só agora ele fica mais rápido
+                this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED * BossPhase.ENRAGED.getSpeedMultiplier());
+            }
         }
+        // ! ENCAPSULAMENTO: não é possível ter setHealther pois efeitos temporários(muito usados no minecraft) deixariam a lógica do jogo muito bagunçada
+        //this.getAttribute(Attributes.MOVEMENT_SPEED) retorna uma instância padrão que genrencia a velocidade desse monstro específico
+        //setBaseValue: por padrão o minecraft já tem uma velocidade padrão dele, precisamos chamar o set pra isso
+        //BossPhase.ENRAGED.getSpeedMultiplier() :pega o multiplicador
+        //BossPhase: É uma tabela de consulta.
+        //Attributes.MOVEMENT_SPEED: etiqueta que especidifa o que exatamente ele tá falando no jogo, que é a velocidade de andar
+    }
+
+    /** true enquanto a animação de transição para a fase 2 toca (o boss não ataca nem anda). */
+    public boolean isEnrageTransitioning() {
+        return this.enrageTransitionTicks > 0;
     }
 
     //Aqui estamos definindo o círculo da arena de Luta ao redor do Boss
