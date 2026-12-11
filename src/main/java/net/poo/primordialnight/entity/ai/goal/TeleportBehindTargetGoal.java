@@ -7,6 +7,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.entity.enums.BossAnimation;
@@ -112,26 +113,33 @@ public class TeleportBehindTargetGoal extends Goal {
 
         // ── 1. Posição atrás do alvo ─────────────────────────────────────────────
         // getLookAngle() retorna o vetor unitário para onde o alvo está olhando.
-        // scale(-BEHIND_OFFSET_BLOCKS) inverte e escala: fica 2 blocos nas costas.
-        Vec3 behind = target.getLookAngle().scale(-BEHIND_OFFSET_BLOCKS);
-        double destX = target.getX() + behind.x;
-        double destY = target.getY();
-        double destZ = target.getZ() + behind.z;
+        // Tenta primeiro 2 blocos nas costas; se não couber (parede da arena, pilar),
+        // tenta os lados e depois a frente do alvo. Se nada servir, cancela.
+        Vec3 look = target.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0.0D, look.z);
+        if (flat.lengthSqr() < 1.0E-4D) {
+            flat = new Vec3(0.0D, 0.0D, 1.0D);
+        }
+        flat = flat.normalize();
+        Vec3 side = new Vec3(-flat.z, 0.0D, flat.x);
+        Vec3[] offsets = {
+                flat.scale(-BEHIND_OFFSET_BLOCKS),
+                side.scale(BEHIND_OFFSET_BLOCKS + 1.0D),
+                side.scale(-(BEHIND_OFFSET_BLOCKS + 1.0D)),
+                flat.scale(BEHIND_OFFSET_BLOCKS + 1.0D)
+        };
 
-        // ── 2. Verificação de chão sólido (proteção contra o vazio do End) ────────
-        // Desce até 3 blocos procurando um bloco sólido; se não achar, aborta.
-        BlockPos landingPos = BlockPos.containing(destX, destY, destZ);
-        boolean groundFound = false;
-        for (int i = 0; i <= 3; i++) {
-            BlockPos checkPos = landingPos.below(i);
-            if (this.boss.level().getBlockState(checkPos).isSolid()) {
-                // Ajusta destY para pousar em cima do bloco encontrado
-                destY = checkPos.getY() + 1;
-                groundFound = true;
+        Vec3 destination = null;
+        for (Vec3 offset : offsets) {
+            destination = this.findSafeLanding(target.getX() + offset.x, target.getY(), target.getZ() + offset.z);
+            if (destination != null) {
                 break;
             }
         }
-        if (!groundFound) return; // cancela o teleporte se só há vazio abaixo
+        if (destination == null) return; // nenhum lugar seguro: cancela o teleporte
+        double destX = destination.x;
+        double destY = destination.y;
+        double destZ = destination.z;
 
         // ── 3. Efeitos de saída (posição original do boss) ───────────────────────
         spawnTeleportEffects(this.boss.getX(), this.boss.getY(), this.boss.getZ());
@@ -144,6 +152,29 @@ public class TeleportBehindTargetGoal extends Goal {
 
         // Faz o boss olhar para o alvo imediatamente após o teleporte
         this.boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
+    }
+
+    /**
+     * Procura onde pousar perto de (x, y, z):
+     * 1. Desce até 3 blocos procurando chão sólido (proteção contra o vazio do End).
+     * 2. Confere se o corpo inteiro do boss cabe ali, sem blocos dentro da caixa de colisão
+     *    (antes ele podia parar dentro da parede de crying obsidian e sufocar).
+     * Retorna null se não houver lugar seguro.
+     */
+    private Vec3 findSafeLanding(double x, double y, double z) {
+        BlockPos start = BlockPos.containing(x, y, z);
+        for (int i = 1; i <= 4; i++) {
+            BlockPos ground = start.above(1).below(i);
+            if (this.boss.level().getBlockState(ground).isSolid()) {
+                double landY = ground.getY() + 1;
+                AABB box = this.boss.getBoundingBox().move(x - this.boss.getX(), landY - this.boss.getY(), z - this.boss.getZ());
+                if (this.boss.level().noCollision(this.boss, box)) {
+                    return new Vec3(x, landY, z);
+                }
+                return null;
+            }
+        }
+        return null;
     }
 
     /**
