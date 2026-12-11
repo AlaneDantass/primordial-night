@@ -10,6 +10,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -26,7 +28,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.poo.primordialnight.entity.ai.goal.TeleportBehindTargetGoal;
 import net.poo.primordialnight.entity.ai.goal.YmaPytuAttackGoal;
+import net.poo.primordialnight.PrimordialNightMod;
+import net.poo.primordialnight.entity.enums.BossAnimation;
 import net.poo.primordialnight.entity.enums.BossPhase;
+import net.poo.primordialnight.entity.exceptions.InvalidBossPhaseException;
 
 /**
  * Main Boss Entity: Yma-Pytu, The First Night (Titanic Void Golem of The End).
@@ -59,11 +64,16 @@ public class YmaPytuBossEntity extends Monster {
     public static final double BASE_ARMOR = 10.0D;
     public static final float ENRAGED_HEALTH_THRESHOLD_RATIO = 0.50F; //proporção do limiar de vida para o estado de fúria
 
-    public final AnimationState idleAnimationState = new AnimationState();
-    private int idleAnimationTimeout = 0;
+    // Duração da morte em ticks: igual à animação YMA_PYTU_DEATH (2.0s) para ela tocar inteira
+    private static final int DEATH_ANIMATION_TICKS = 40;
 
+    // Estados de animação (só usados no cliente). O YmaPytuModel lê cada um e toca a animação do Blockbench.
+    public final AnimationState idleAnimationState = new AnimationState();
     public final AnimationState attackAnimationState = new AnimationState();
-    public int attackAnimationTimeout = 0;
+    public final AnimationState slamAnimationState = new AnimationState();
+    public final AnimationState castAnimationState = new AnimationState();
+    public final AnimationState enrageAnimationState = new AnimationState();
+    public final AnimationState deathAnimationState = new AnimationState();
 
     //
     //
@@ -131,25 +141,75 @@ public class YmaPytuBossEntity extends Monster {
 
     //RENDERIZAÇÃO DOS GRÁFICOS
     private void setupAnimationStates() {
-        if (this.idleAnimationTimeout <= 0) { //Tempo limite da animação de inatividade
+        // A respiração (IDLE) fica sempre em loop; os ataques são somados por cima pelo modelo
+        this.idleAnimationState.startIfStopped(this.tickCount);
+    }
 
-            this.idleAnimationTimeout = this.random.nextInt(40) + 80; //sorteia um novo tempo aleatório entre 80 e 120 ticks e reinicia a animação com .start().
-            this.idleAnimationState.start(this.tickCount);
-        } else {
-            --this.idleAnimationTimeout;
+    /**
+     * Chamado no SERVIDOR: avisa todos os clientes que estão vendo o boss para tocarem a animação.
+     * broadcastEntityEvent envia um byte pela rede; o cliente recebe em handleEntityEvent().
+     */
+    public void playAnimation(BossAnimation animation) {
+        if (!this.level().isClientSide()) {
+            this.level().broadcastEntityEvent(this, animation.getEventId());
+        }
+    }
+
+    /**
+     * Chamado no CLIENTE quando chega um evento do servidor (Polimorfismo: @Override).
+     * Se o código for uma das nossas animações, inicia o AnimationState certo;
+     * senão repassa para o Minecraft (super) tratar os eventos dele, como a morte (3).
+     */
+    @Override
+    public void handleEntityEvent(byte eventId) {
+        BossAnimation animation = BossAnimation.fromEventId(eventId);
+        if (animation == null) {
+            if (eventId == EntityEvent.DEATH) {
+                this.stopCombatAnimations();
+                this.deathAnimationState.start(this.tickCount);
+            }
+            super.handleEntityEvent(eventId);
+            return;
         }
 
-        if (this.isAttacking() && this.attackAnimationTimeout <= 0) {
-            this.attackAnimationTimeout = 40; // *! permite a diferenciação entre o parâmetro e o objeto
-            this.attackAnimationState.start(this.tickCount);
-        } else {
-            --this.attackAnimationTimeout; //enquanto o tempo de inatividade não chega ao limite e ele vai fazendo contagem regressiva
+        this.stopCombatAnimations();
+        switch (animation) {
+            case ATTACK -> this.attackAnimationState.start(this.tickCount);
+            case SLAM -> this.slamAnimationState.start(this.tickCount);
+            case CAST -> this.castAnimationState.start(this.tickCount);
+            case ENRAGE -> this.enrageAnimationState.start(this.tickCount);
         }
+    }
 
-        
+    private void stopCombatAnimations() {
+        this.attackAnimationState.stop();
+        this.slamAnimationState.stop();
+        this.castAnimationState.stop();
+        this.enrageAnimationState.stop();
+    }
 
-        if (!this.isAttacking()) { // se ele não entiver atacando, a animação de ataque para 
-            this.attackAnimationState.stop();
+    /**
+     * Golpe corpo a corpo (chamado pelo MeleeAttackGoal): toca a animação ATTACK,
+     * a não ser que um ataque especial (Pisão ou Esferas) já esteja em andamento.
+     */
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        if (!this.isAttacking()) {
+            this.playAnimation(BossAnimation.ATTACK);
+        }
+        return super.doHurtTarget(target);
+    }
+
+    /**
+     * O Minecraft remove a entidade 20 ticks depois de morrer. Esperamos 40 ticks
+     * para a animação YMA_PYTU_DEATH (2s) terminar antes do corpo sumir.
+     */
+    @Override
+    protected void tickDeath() {
+        ++this.deathTime;
+        if (this.deathTime >= DEATH_ANIMATION_TICKS && !this.level().isClientSide() && !this.isRemoved()) {
+            this.level().broadcastEntityEvent(this, EntityEvent.POOF);
+            this.remove(RemovalReason.KILLED);
         }
     }
 
@@ -175,6 +235,7 @@ public class YmaPytuBossEntity extends Monster {
         //!Nesse método ele verifica a transição para o modo fúria
         //método executado 20x por seg, então só entra no if se ele tiver na fase 1.
         if( this.getHealth()<=this.getMaxHealth()*ENRAGED_HEALTH_THRESHOLD_RATIO && this.getBossPhase()== BossPhase.PHASE_ONE){ 
+            this.playAnimation(BossAnimation.ENRAGE); // rugido de transição (YMA_PYTU_ENRAGE)
             this.setBossPhase(BossPhase.ENRAGED); //Não precisei enviar os parâmetros, pois como o bossPhase é um enum, ele já tem a fase com os parâmetros definidos.
             this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(BASE_MOVEMENT_SPEED*BossPhase.ENRAGED.getSpeedMultiplier());
         // ! ENCAPSULAMENTO: não é possível ter setHealther pois efeitos temporários(muito usados no minecraft) deixariam a lógica do jogo muito bagunçada
@@ -265,8 +326,18 @@ public class YmaPytuBossEntity extends Monster {
         return this.entityData.get(ATTACKING);
     }
 
+    /**
+     * Graceful Degradation: se o id de fase vier inválido, o erro é capturado pelo try/catch,
+     * registrado no log e o boss continua na PHASE_ONE para a luta seguir sem fechar o jogo.
+     */
     public BossPhase getBossPhase() {
-        return BossPhase.fromId(this.entityData.get(DATA_PHASE));
+        int phaseId = this.entityData.get(DATA_PHASE);
+        try {
+            return BossPhase.fromId(phaseId);
+        } catch (InvalidBossPhaseException exception) {
+            PrimordialNightMod.LOGGER.error("Falha ao ler a fase do boss, usando PHASE_ONE: {}", exception.getMessage());
+            return BossPhase.PHASE_ONE;
+        }
     }
 
     public void setBossPhase(BossPhase newPhase) {
@@ -284,11 +355,11 @@ public class YmaPytuBossEntity extends Monster {
 -Efeito Visual da Fúria: Disparo das partículas de portal na altura do peito do Boss (𝑌+1.5).
 */
 
-//! Plano: Graceful Degradation e tolerância a falhas
+//! Graceful Degradation e tolerância a falhas (implementado em getBossPhase() e InvalidBossPhaseException)
 /*
-Vamos criar uma exceção personalizada que herda de Exception (exceção verificada, "checked").
+Criamos uma exceção personalizada que herda de Exception (exceção verificada, "checked").
 Com Exception o compilador obriga a tratar o erro (try/catch ou throws); com RuntimeException
 esse tratamento não seria obrigatório e uma falha não tratada derrubaria o jogo.
-Por isso vamos usar um bloco try/catch: se o fromId lançar a exceção, o erro é capturado antes
+Por isso usamos um bloco try/catch: se o fromId lançar a exceção, o erro é capturado antes
 de derrubar o jogo, a falha é registrada no log e o boss continua no PHASE_ONE para a luta seguir.
 */

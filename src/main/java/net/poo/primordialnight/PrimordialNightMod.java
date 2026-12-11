@@ -14,6 +14,7 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.poo.primordialnight.block.ModBlocks;
 import net.poo.primordialnight.entity.ModEntities;
+import net.poo.primordialnight.entity.client.GravityOrbRenderer;
 import net.poo.primordialnight.entity.client.YmaPytuRenderer;
 import net.poo.primordialnight.item.ModCreativeModeTabs;
 import net.poo.primordialnight.item.ModItems;
@@ -64,6 +65,8 @@ public class PrimordialNightMod {
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
             EntityRenderers.register(ModEntities.YMA_PYTU_BOSS.get(), YmaPytuRenderer::new);
+            // Sem um renderer registrado o jogo fecha quando o boss dispara o primeiro orbe na fase 2
+            EntityRenderers.register(ModEntities.GRAVITY_ORB_PROJECTILE.get(), GravityOrbRenderer::new);
         }
     }
 }
