@@ -284,9 +284,11 @@ public class YmaPytuBossEntity extends Monster {
 -Efeito Visual da Fúria: Disparo das partículas de portal na altura do peito do Boss (𝑌+1.5).
 */
 
-//! Vamos usar, entãoo Graceful Degradation e tolerância a Falhas
+//! Plano: Graceful Degradation e tolerância a falhas
 /*
-Vamos criar uma excessão personalizada que herda de Exception, se usássemos o RuntimeException teríamos que tratar a falha imediatamente, gerando um crash no jogo
-por isso vamos criar um bloco try catch se o fromId lançar uma exceção, segura o erro no ar antes que ele derrube o jogo, registra a falha, continua no PHASE_ONE para a luta continuar
+Vamos criar uma exceção personalizada que herda de Exception (exceção verificada, "checked").
+Com Exception o compilador obriga a tratar o erro (try/catch ou throws); com RuntimeException
+esse tratamento não seria obrigatório e uma falha não tratada derrubaria o jogo.
+Por isso vamos usar um bloco try/catch: se o fromId lançar a exceção, o erro é capturado antes
+de derrubar o jogo, a falha é registrada no log e o boss continua no PHASE_ONE para a luta seguir.
 */
-

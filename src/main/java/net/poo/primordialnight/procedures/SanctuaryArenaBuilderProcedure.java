@@ -32,7 +32,7 @@ public class SanctuaryArenaBuilderProcedure {
                     }
                     if (distSq > (ARENA_RADIUS - 1) * (ARENA_RADIUS - 1)) {
                         for (int y = 1; y <= BORDER_WALL_HEIGHT; y++) {
-                            serverLevel.setBlock(floorPos.above(y), Blocks.CRYING_OBSIDIAN.defaultBlockState(),3);
+                            serverLevel.setBlock(floorPos.above(y), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
                         }
                     }
                 }
