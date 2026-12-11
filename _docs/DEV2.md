@@ -54,7 +54,7 @@ O **Dev 2** é responsável por toda a **inteligência artificial de combate** d
 │VoidSlamAttack│  │GravityOrbAttack│
 │ ──────────── │  │ ────────────── │
 │ cooldown: 60t│  │ cooldown: 50t  │
-│ damage: 14.0 │  │ damage: 6.0    │
+│ damage: 8.0  │  │ damage: 4.0    │
 │ fase: PHASE_1│  │ fase: ENRAGED  │
 │ radius: 5.0  │  │                │
 └──────────────┘  └────────────────┘
@@ -105,7 +105,7 @@ O boss bate os dois braços de obsidiana no chão gerando uma onda de choque esc
 | Constante | Valor |
 |---|---|
 | `SLAM_COOLDOWN_TICKS` | 60 ticks (~3s) |
-| `SLAM_BASE_DAMAGE` | 14.0 de dano |
+| `SLAM_BASE_DAMAGE` | 8.0 de dano |
 | `SHOCKWAVE_RADIUS` | 5.0 blocos |
 | `VERTICAL_KNOCKUP_VELOCITY` | 0.65 (impulso vertical) |
 
@@ -126,7 +126,7 @@ Lança um `GravityOrbProjectileEntity` em direção ao jogador. Só é desbloque
 | Constante | Valor |
 |---|---|
 | `ORB_ATTACK_COOLDOWN_TICKS` | 50 ticks (~2.5s) |
-| `ORB_BASE_DAMAGE` | 6.0 de dano |
+| `ORB_BASE_DAMAGE` | 4.0 de dano |
 | Fase mínima | `BossPhase.ENRAGED` |
 
 **TODOs a implementar:**
@@ -144,7 +144,7 @@ Projétil disparado pelo boss na Fase 2. Ao acertar o jogador, causa **Levitaç�
 
 | Constante | Valor |
 |---|---|
-| `ORB_DAMAGE` | 6.0 |
+| `ORB_DAMAGE` | 4.0 |
 | `LEVITATION_DURATION_TICKS` | 50 ticks (~2.5s) |
 | `DARKNESS_DURATION_TICKS` | 80 ticks (~4s) |
 
