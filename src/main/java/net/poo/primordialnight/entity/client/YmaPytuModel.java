@@ -319,7 +319,7 @@ public class YmaPytuModel<T extends YmaPytuBossEntity> extends HierarchicalModel
         float idleWeight = 1.0F - combatWeight;
 
         // Fase 2 tem um IDLE próprio: flutua torto e "pula quadros"
-        AnimationDefinition idle = entity.getBossPhase() == BossPhase.ENRAGED
+        AnimationDefinition idle = entity.getBossPhase() != BossPhase.PHASE_ONE
                 ? ModAnimationDefinitions.YMA_PYTU_IDLE_F2
                 : ModAnimationDefinitions.YMA_PYTU_IDLE_V2;
         this.animateWeighted(entity.idleAnimationState, idle, ageInTicks, idleWeight);
