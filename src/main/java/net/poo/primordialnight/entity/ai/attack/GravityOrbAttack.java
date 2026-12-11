@@ -6,6 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.poo.primordialnight.entity.ModEntities;
 import net.poo.primordialnight.entity.custom.GravityOrbProjectileEntity;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
+import net.poo.primordialnight.entity.enums.BossAnimation;
 import net.poo.primordialnight.entity.enums.BossPhase;
 
 /**
@@ -26,9 +27,21 @@ public class GravityOrbAttack extends AbstractBossAttack {
 
     private static final int ORB_ATTACK_COOLDOWN_TICKS = 50;
     private static final float ORB_BASE_DAMAGE = 6.0F;
+    // Na animação YMA_PYTU_CAST o braço termina de erguer por volta de 0.6s (12 ticks)
+    private static final int CAST_WINDUP_TICKS = 12;
 
     public GravityOrbAttack() {
         super(ORB_ATTACK_COOLDOWN_TICKS, ORB_BASE_DAMAGE, BossPhase.ENRAGED);
+    }
+
+    @Override
+    public BossAnimation getAnimation() {
+        return BossAnimation.CAST;
+    }
+
+    @Override
+    public int getWindupTicks() {
+        return CAST_WINDUP_TICKS;
     }
 
     @Override

@@ -16,4 +16,9 @@ public class ModModelLayers {
             new ResourceLocation(PrimordialNightMod.MOD_ID, "yma_pytu_layer"),
             "main"
     );
+
+    public static final ModelLayerLocation GRAVITY_ORB_LAYER = new ModelLayerLocation(
+            new ResourceLocation(PrimordialNightMod.MOD_ID, "gravity_orb_layer"),
+            "main"
+    );
 }

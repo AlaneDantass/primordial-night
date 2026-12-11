@@ -10,11 +10,16 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 
 /**
- * 3D Blockbench Model for Yma-Pytu (Titanic Void Golem of 3.8 blocks height,
- * made of shattered obsidian plates with pulsing purple End crystal veins).
+ * Modelo 3D do Ymã-Pytũ (Golem Titânico do Vazio), exportado do Blockbench pelo Dev 3
+ * (blockbench/yma_pytu.bbmodel, textura 256x256).
+ *
+ * Hierarquia de ossos:
+ * root > Torso > Upper_Torso > (Head, Left_Connector > Left_Arm, Right_Connector > Right_Arm)
+ * root > Right_leg, Left_Leg
  *
  * Responsible: Dev 3 (3D Modeling in Blockbench, Texture Painting & Animations)
  * OOP Concepts:
@@ -25,48 +30,79 @@ import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
  */
 public class YmaPytuModel<T extends YmaPytuBossEntity> extends HierarchicalModel<T> {
 
-    private final ModelPart root;
-    private final ModelPart body;
+    private static final float MAX_HEAD_YAW = 30.0F;
+    private static final float MAX_HEAD_PITCH = 25.0F;
 
-    public YmaPytuModel(ModelPart root) {
-        this.root = root;
-        this.body = root.getChild("body");
+    // Parte "invisível" que contém o osso "root": as animações procuram os ossos pelo nome a partir dela
+    private final ModelPart modelRoot;
+    private final ModelPart head;
+
+    public YmaPytuModel(ModelPart modelRoot) {
+        this.modelRoot = modelRoot;
+        this.head = modelRoot.getChild("root").getChild("Torso").getChild("Upper_Torso").getChild("Head");
     }
 
-    /**
-     * Placeholder geometry so the mod can be launched and tested immediately (Etapa 2.4).
-     * TODO (Dev 3): Replace createBodyLayer() and child ModelParts with the Java code exported from Blockbench.
-     */
     public static LayerDefinition createBodyLayer() {
-        MeshDefinition meshDefinition = new MeshDefinition();
-        PartDefinition partDefinition = meshDefinition.getRoot();
+        MeshDefinition meshdefinition = new MeshDefinition();
+        PartDefinition partdefinition = meshdefinition.getRoot();
 
-        partDefinition.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(0, 0)
-                        .addBox(-12.0F, -60.0F, -8.0F, 24.0F, 60.0F, 16.0F, new CubeDeformation(0.0F)),
-                PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition root = partdefinition.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
 
-        return LayerDefinition.create(meshDefinition, 128, 128);
+        PartDefinition torso = root.addOrReplaceChild("Torso", CubeListBuilder.create().texOffs(0, 38).addBox(-19.0F, -10.0F, -7.0F, 19.0F, 10.0F, 13.0F, new CubeDeformation(0.0F)), PartPose.offset(9.5F, -23.0F, 0.0F));
+
+        PartDefinition upperTorso = torso.addOrReplaceChild("Upper_Torso", CubeListBuilder.create().texOffs(0, 0).addBox(-15.0F, -21.0F, -16.0F, 29.0F, 21.0F, 17.0F, new CubeDeformation(0.0F)), PartPose.offset(-9.0F, -10.0F, 6.0F));
+
+        PartDefinition leftConnector = upperTorso.addOrReplaceChild("Left_Connector", CubeListBuilder.create().texOffs(64, 38).addBox(0.0F, -1.5F, -1.5F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offset(14.0F, -18.5F, -7.5F));
+
+        leftConnector.addOrReplaceChild("Left_Arm", CubeListBuilder.create().texOffs(0, 87).addBox(0.0F, -2.5F, -4.5F, 9.0F, 33.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offset(4.0F, 0.0F, 0.0F));
+
+        PartDefinition rightConnector = upperTorso.addOrReplaceChild("Right_Connector", CubeListBuilder.create().texOffs(64, 44).addBox(-4.0F, -1.5F, -1.5F, 4.0F, 3.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offset(-15.0F, -18.5F, -7.5F));
+
+        rightConnector.addOrReplaceChild("Right_Arm", CubeListBuilder.create().texOffs(52, 61).addBox(-9.0F, -2.5F, -6.0F, 9.0F, 33.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offset(-4.0F, 0.0F, 1.5F));
+
+        upperTorso.addOrReplaceChild("Head", CubeListBuilder.create().texOffs(0, 61).addBox(-6.5F, -13.0F, -10.0F, 13.0F, 13.0F, 13.0F, new CubeDeformation(0.0F)), PartPose.offset(-0.5F, -21.0F, -3.0F));
+
+        root.addOrReplaceChild("Right_leg", CubeListBuilder.create().texOffs(88, 38).addBox(-7.0F, -0.5F, -5.0F, 9.0F, 23.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offset(-7.5F, -22.5F, 0.0F));
+
+        root.addOrReplaceChild("Left_Leg", CubeListBuilder.create().texOffs(88, 70).addBox(-2.0F, 0.0F, -4.6F, 9.0F, 23.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offset(7.5F, -23.0F, -0.4F));
+
+        return LayerDefinition.create(meshdefinition, 256, 256);
     }
 
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
-        // TODO (Dev 3): Connect walk, idle, and attack animations from ModAnimationDefinitions
-        // Example from RhinoModel.java:
-        // this.animateWalk(ModAnimationDefinitions.YMA_PYTU_WALK, limbSwing, limbSwingAmount, 2.0F, 2.5F);
-        // this.animate(entity.idleAnimationState, ModAnimationDefinitions.YMA_PYTU_IDLE, ageInTicks, 1.0F);
-        // this.animate(entity.attackAnimationState, ModAnimationDefinitions.YMA_PYTU_ATTACK, ageInTicks, 1.0F);
+
+        // A cabeça acompanha o olhar do boss (antes das animações, que somam por cima)
+        this.applyHeadRotation(netHeadYaw, headPitch);
+
+        // Caminhada: a intensidade segue a velocidade do boss (limbSwingAmount)
+        this.animateWalk(ModAnimationDefinitions.YMA_PYTU_WALK, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+
+        // Cada AnimationState é disparado pela entidade (handleEntityEvent) quando o servidor avisa
+        this.animate(entity.idleAnimationState, ModAnimationDefinitions.YMA_PYTU_IDLE, ageInTicks, 1.0F);
+        this.animate(entity.attackAnimationState, ModAnimationDefinitions.YMA_PYTU_ATTACK, ageInTicks, 1.0F);
+        this.animate(entity.slamAnimationState, ModAnimationDefinitions.YMA_PYTU_SLAM, ageInTicks, 1.0F);
+        this.animate(entity.castAnimationState, ModAnimationDefinitions.YMA_PYTU_CAST, ageInTicks, 1.0F);
+        this.animate(entity.enrageAnimationState, ModAnimationDefinitions.YMA_PYTU_ENRAGE, ageInTicks, 1.0F);
+        this.animate(entity.deathAnimationState, ModAnimationDefinitions.YMA_PYTU_DEATH, ageInTicks, 1.0F);
+    }
+
+    private void applyHeadRotation(float netHeadYaw, float headPitch) {
+        netHeadYaw = Mth.clamp(netHeadYaw, -MAX_HEAD_YAW, MAX_HEAD_YAW);
+        headPitch = Mth.clamp(headPitch, -MAX_HEAD_PITCH, MAX_HEAD_PITCH);
+        this.head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
+        this.head.xRot = headPitch * Mth.DEG_TO_RAD;
     }
 
     @Override
     public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay,
                                float red, float green, float blue, float alpha) {
-        this.body.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
+        this.modelRoot.render(poseStack, vertexConsumer, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     @Override
     public ModelPart root() {
-        return this.root;
+        return this.modelRoot;
     }
 }
