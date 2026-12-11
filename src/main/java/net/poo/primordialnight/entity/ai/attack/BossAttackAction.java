@@ -3,6 +3,7 @@ package net.poo.primordialnight.entity.ai.attack;
 import net.minecraft.world.entity.LivingEntity;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.entity.enums.BossAnimation;
+import net.poo.primordialnight.entity.exceptions.InvalidAttackTargetException;
 
 /**
  * Strategy Pattern Interface for Yma-Pytu's offensive actions.
@@ -20,8 +21,9 @@ public interface BossAttackAction {
 
     /**
      * Executes the offensive action and returns the cooldown in ticks before the next action.
+     * Lança InvalidAttackTargetException se o alvo deixou de ser válido durante o preparo do golpe.
      */
-    int performAttack(YmaPytuBossEntity boss, LivingEntity target);
+    int performAttack(YmaPytuBossEntity boss, LivingEntity target) throws InvalidAttackTargetException;
 
     /**
      * Animação do Blockbench que o boss toca ao preparar este ataque.

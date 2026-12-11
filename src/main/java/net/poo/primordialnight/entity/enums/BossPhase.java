@@ -14,19 +14,18 @@ import net.poo.primordialnight.entity.exceptions.InvalidBossPhaseException;
  * - GUIA_BOAS_PRATICAS_ROMHENRI.md (Section 5.7 - Enums inside enums/ package)
  */
 public enum BossPhase {
-    /*
-    Phase 1 (100% to 50% HP): "The Weight of Silence" (O Peso do Silencio).
-     */
+    //! EXPLICAÇÃO:
+    /*Cada fase é uma constante do enum com os seus próprios dados (id, multiplicador de velocidade e se o céu escurece).
+    Os campos são private final e só podem ser lidos pelos getters, então nenhuma outra classe consegue mudar a fase
+    "por dentro" (encapsulamento). O método estático fromId(int id) converte o número salvo/sincronizado de volta para a fase.*/
+
+    // Fase 1 (100% a 50% da vida): "O Peso do Silêncio".
     PHASE_ONE(0, 1.0F, false),
 
-    /**
-    Estados PHASE_ONE, ENRAGED e VULNERABLE declarados e associados aos seus identificadores, multiplicadores e gatilhos de céu.
-    Encapsulamento correto com campos private final.
-    Getters públicos para expor os dados sem permitir mutação externa indevida.
-    Método estático de conversão fromId(int id).
-     */
+    // Fase 2 (abaixo de 50% da vida): "O Colapso Primordial". O céu escurece e ele fica 35% mais rápido.
     ENRAGED(1, 1.35F, true),
 
+    // Último suspiro sem nenhum cristal vivo: os cristais param de curá-lo e o dano que ele causa cai pela metade (ver ModEvents.onLivingHurt).
     VULNERABLE(2, 0.75F, true);
 
     private final int phaseId;
