@@ -28,7 +28,7 @@ import java.util.List;
 public class VoidSlamAttack extends AbstractBossAttack {
 
     private static final int SLAM_COOLDOWN_TICKS = 60;
-    private static final float SLAM_BASE_DAMAGE = 14.0F;
+    private static final float SLAM_BASE_DAMAGE = 8.0F;
     private static final double SHOCKWAVE_RADIUS = 5.0D;
     private static final double VERTICAL_KNOCKUP_VELOCITY = 0.65D;
     // Na animação YMA_PYTU_SLAM os braços batem no chão por volta de 0.9s (18 ticks)

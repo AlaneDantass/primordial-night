@@ -26,7 +26,7 @@ import net.poo.primordialnight.entity.enums.BossPhase;
 public class GravityOrbAttack extends AbstractBossAttack {
 
     private static final int ORB_ATTACK_COOLDOWN_TICKS = 50;
-    private static final float ORB_BASE_DAMAGE = 6.0F;
+    private static final float ORB_BASE_DAMAGE = 4.0F;
     // Na animação YMA_PYTU_CAST o braço termina de erguer por volta de 0.6s (12 ticks)
     private static final int CAST_WINDUP_TICKS = 12;
 
