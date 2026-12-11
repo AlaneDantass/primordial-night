@@ -60,7 +60,7 @@ public class YmaPytuBossEntity extends Monster {
 
     public static final double MAX_HEALTH = 300.0D;
     public static final double BASE_MOVEMENT_SPEED = 0.25D;
-    public static final double BASE_ATTACK_DAMAGE = 12.0D;
+    public static final double BASE_ATTACK_DAMAGE = 7.0D;
     public static final double BASE_ARMOR = 10.0D;
     public static final float ENRAGED_HEALTH_THRESHOLD_RATIO = 0.50F; //proporção do limiar de vida para o estado de fúria
 

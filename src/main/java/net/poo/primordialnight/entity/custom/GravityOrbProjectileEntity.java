@@ -30,7 +30,7 @@ import net.minecraft.world.phys.HitResult;
  */
 public class GravityOrbProjectileEntity extends AbstractHurtingProjectile {
 
-    private static final float ORB_DAMAGE = 6.0F;
+    private static final float ORB_DAMAGE = 4.0F;
     private static final int LEVITATION_DURATION_TICKS = 50;
     private static final int DARKNESS_DURATION_TICKS = 80;
 
