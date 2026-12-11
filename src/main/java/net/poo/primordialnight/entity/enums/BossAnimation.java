@@ -11,19 +11,29 @@ package net.poo.primordialnight.entity.enums;
  * OOP Concepts: Enum tipado com atributo encapsulado (elimina números mágicos na comunicação servidor-cliente).
  */
 public enum BossAnimation {
-    ATTACK((byte) 70),
-    SLAM((byte) 71),
-    CAST((byte) 72),
-    ENRAGE((byte) 73);
+    // código do evento, duração da animação em ticks (20 ticks = 1 s)
+    ATTACK((byte) 70, 38),
+    SLAM((byte) 71, 52),
+    CAST((byte) 72, 36),
+    ENRAGE((byte) 73, 132),
+    ATTACK_HELD((byte) 74, 54),
+    TELEPORT((byte) 75, 22);
 
     private final byte eventId;
+    private final int durationTicks;
 
-    BossAnimation(byte eventId) {
+    BossAnimation(byte eventId, int durationTicks) {
         this.eventId = eventId;
+        this.durationTicks = durationTicks;
     }
 
     public byte getEventId() {
         return this.eventId;
+    }
+
+    /** Quanto tempo a animação dura; depois disso o cliente a desliga suavemente e volta ao IDLE. */
+    public int getDurationTicks() {
+        return this.durationTicks;
     }
 
     /**

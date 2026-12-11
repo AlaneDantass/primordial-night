@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
+import net.poo.primordialnight.entity.enums.BossAnimation;
 
 import java.util.EnumSet;
 
@@ -30,9 +31,12 @@ public class TeleportBehindTargetGoal extends Goal {
     private static final double MIN_DISTANCE_TO_TELEPORT_SQR = 144.0D; // 12 blocks squared
     private static final int    TELEPORT_COOLDOWN_TICKS       = 100;
     private static final double BEHIND_OFFSET_BLOCKS          = 2.0D;
+    // A animação YMA_PYTU_TELEPORT_V2 achata o corpo até sumir em 1,04 s; o salto acontece nesse tick
+    private static final int    TELEPORT_WINDUP_TICKS         = 21;
 
     private final YmaPytuBossEntity boss;
     private int cooldownTimer = 0;
+    private int windupTicks = 0;
 
     public TeleportBehindTargetGoal(YmaPytuBossEntity boss) {
         this.boss = boss;
@@ -49,6 +53,9 @@ public class TeleportBehindTargetGoal extends Goal {
             --this.cooldownTimer;
             return false;
         }
+        if (this.boss.isAttacking() || this.boss.isEnrageTransitioning()) {
+            return false;
+        }
         LivingEntity target = this.boss.getTarget();
         return target != null
                 && target.isAlive()
@@ -56,17 +63,52 @@ public class TeleportBehindTargetGoal extends Goal {
     }
 
     /**
-     * Executa o teleporte:
-     * 1. Calcula posição 2 blocos atrás do alvo.
-     * 2. Valida que o chão abaixo é sólido (evita cair no vazio do End).
-     * 3. Emite partículas + som de saída, teleporta, emite partículas + som de chegada.
+     * Começa o teleporte: o boss para, toca a animação TELEPORT e, quando o corpo some
+     * (TELEPORT_WINDUP_TICKS depois), tick() chama teleportBehind().
      */
     @Override
     public void start() {
         this.cooldownTimer = TELEPORT_COOLDOWN_TICKS;
+        this.windupTicks = TELEPORT_WINDUP_TICKS;
+        this.boss.getNavigation().stop();
+        this.boss.playAnimation(BossAnimation.TELEPORT); // dobra o corpo e some antes de saltar
+    }
 
+    @Override
+    public boolean canContinueToUse() {
+        return this.windupTicks > 0;
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
         LivingEntity target = this.boss.getTarget();
-        if (target == null) return;
+        this.boss.getNavigation().stop();
+        if (target != null) {
+            this.boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        }
+        if (--this.windupTicks == 0) {
+            this.teleportBehind(target);
+        }
+    }
+
+    @Override
+    public void stop() {
+        this.windupTicks = 0;
+    }
+
+    /**
+     * Executa o salto:
+     * 1. Calcula posição 2 blocos atrás do alvo.
+     * 2. Valida que o chão abaixo é sólido (evita cair no vazio do End).
+     * 3. Emite partículas + som de saída, teleporta, emite partículas + som de chegada.
+     */
+    private void teleportBehind(LivingEntity target) {
+        if (target == null || !target.isAlive()) return;
 
         // ── 1. Posição atrás do alvo ─────────────────────────────────────────────
         // getLookAngle() retorna o vetor unitário para onde o alvo está olhando.

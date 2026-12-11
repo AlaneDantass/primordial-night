@@ -2,6 +2,8 @@ package net.poo.primordialnight.entity.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -11,6 +13,9 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AnimationState;
+import net.poo.primordialnight.entity.enums.BossPhase;
+import org.joml.Vector3f;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 
 /**
@@ -36,6 +41,8 @@ public class YmaPytuModel<T extends YmaPytuBossEntity> extends HierarchicalModel
     // Parte "invisível" que contém o osso "root": as animações procuram os ossos pelo nome a partir dela
     private final ModelPart modelRoot;
     private final ModelPart head;
+    // Vetor reaproveitado a cada keyframe (evita criar objetos 60 vezes por segundo)
+    private final Vector3f animationVectorCache = new Vector3f();
 
     public YmaPytuModel(ModelPart modelRoot) {
         this.modelRoot = modelRoot;
@@ -77,15 +84,38 @@ public class YmaPytuModel<T extends YmaPytuBossEntity> extends HierarchicalModel
         this.applyHeadRotation(netHeadYaw, headPitch);
 
         // Caminhada: a intensidade segue a velocidade do boss (limbSwingAmount)
-        this.animateWalk(ModAnimationDefinitions.YMA_PYTU_WALK, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+        this.animateWalk(ModAnimationDefinitions.YMA_PYTU_WALK_V2, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+
+        // Pesos das transições suaves (ver YmaPytuBossEntity.getCombatAnimationWeight)
+        float combatWeight = entity.getCombatAnimationWeight(ageInTicks);
+        float idleWeight = 1.0F - combatWeight;
+
+        // Fase 2 tem um IDLE próprio: flutua torto e "pula quadros"
+        AnimationDefinition idle = entity.getBossPhase() == BossPhase.ENRAGED
+                ? ModAnimationDefinitions.YMA_PYTU_IDLE_F2
+                : ModAnimationDefinitions.YMA_PYTU_IDLE_V2;
+        this.animateWeighted(entity.idleAnimationState, idle, ageInTicks, idleWeight);
 
         // Cada AnimationState é disparado pela entidade (handleEntityEvent) quando o servidor avisa
-        this.animate(entity.idleAnimationState, ModAnimationDefinitions.YMA_PYTU_IDLE, ageInTicks, 1.0F);
-        this.animate(entity.attackAnimationState, ModAnimationDefinitions.YMA_PYTU_ATTACK, ageInTicks, 1.0F);
-        this.animate(entity.slamAnimationState, ModAnimationDefinitions.YMA_PYTU_SLAM, ageInTicks, 1.0F);
-        this.animate(entity.castAnimationState, ModAnimationDefinitions.YMA_PYTU_CAST, ageInTicks, 1.0F);
-        this.animate(entity.enrageAnimationState, ModAnimationDefinitions.YMA_PYTU_ENRAGE, ageInTicks, 1.0F);
-        this.animate(entity.deathAnimationState, ModAnimationDefinitions.YMA_PYTU_DEATH, ageInTicks, 1.0F);
+        this.animateWeighted(entity.attackAnimationState, ModAnimationDefinitions.YMA_PYTU_ATTACK_V2, ageInTicks, combatWeight);
+        this.animateWeighted(entity.attackHeldAnimationState, ModAnimationDefinitions.YMA_PYTU_ATTACK_HELD, ageInTicks, combatWeight);
+        this.animateWeighted(entity.slamAnimationState, ModAnimationDefinitions.YMA_PYTU_SLAM_V2, ageInTicks, combatWeight);
+        this.animateWeighted(entity.castAnimationState, ModAnimationDefinitions.YMA_PYTU_CAST_V2, ageInTicks, combatWeight);
+        this.animateWeighted(entity.teleportAnimationState, ModAnimationDefinitions.YMA_PYTU_TELEPORT_V2, ageInTicks, combatWeight);
+        this.animateWeighted(entity.enrageAnimationState, ModAnimationDefinitions.YMA_PYTU_ENRAGE_V2, ageInTicks, combatWeight);
+        this.animateWeighted(entity.deathAnimationState, ModAnimationDefinitions.YMA_PYTU_DEATH_V2, ageInTicks, 1.0F);
+    }
+
+    /**
+     * Igual ao animate() do HierarchicalModel, mas com um peso de 0 a 1 que multiplica os keyframes.
+     * É o que permite misturar o IDLE com um ataque sem a pose "pular".
+     */
+    private void animateWeighted(AnimationState state, AnimationDefinition definition, float ageInTicks, float weight) {
+        state.updateTime(ageInTicks, 1.0F);
+        if (weight <= 0.0F) {
+            return;
+        }
+        state.ifStarted(started -> KeyframeAnimations.animate(this, definition, started.getAccumulatedTime(), weight, this.animationVectorCache));
     }
 
     private void applyHeadRotation(float netHeadYaw, float headPitch) {
