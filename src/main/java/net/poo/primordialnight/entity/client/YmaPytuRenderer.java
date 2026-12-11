@@ -7,12 +7,11 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.poo.primordialnight.PrimordialNightMod;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
-import net.poo.primordialnight.entity.enums.BossPhase;
 
 /**
  * Client Renderer for Yma-Pytu.
- * Switches textures dynamically when the Boss transitions from PHASE_ONE to ENRAGED
- * (opening its chest core in violet flames and changing eye color).
+ * Visual v2: corpo com yma_pytu_v2.png e uma camada de brilho (YmaPytuGlowLayer)
+ * que fica mais forte quando o boss perde a forma na fase 2.
  *
  * Responsible: Dev 3
  * OOP Concepts:
@@ -23,24 +22,20 @@ import net.poo.primordialnight.entity.enums.BossPhase;
  */
 public class YmaPytuRenderer extends MobRenderer<YmaPytuBossEntity, YmaPytuModel<YmaPytuBossEntity>> {
 
-    private static final ResourceLocation PHASE_ONE_TEXTURE =
-            new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_phase_one.png");
-    // TODO (Dev 3): a textura da fúria (yma_pytu_enraged.png) ainda está sendo desenhada.
-    // Enquanto ela não chega, a fase 2 usa a mesma textura da fase 1 para não aparecer o quadriculado roxo e preto.
-    // Quando o arquivo existir, troque "yma_pytu_phase_one.png" abaixo por "yma_pytu_enraged.png".
-    private static final ResourceLocation ENRAGED_TEXTURE =
-            new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_phase_one.png");
+    // Visual v2: uma textura só para o corpo (a fase 2 muda a forma, não a pele).
+    // A textura original do Dev 3 (yma_pytu_phase_one.png) continua em assets para referência.
+    private static final ResourceLocation BODY_TEXTURE =
+            new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_v2.png");
 
     public YmaPytuRenderer(EntityRendererProvider.Context context) {
         super(context, new YmaPytuModel<>(context.bakeLayer(ModModelLayers.YMA_PYTU_LAYER)), 1.2F);
+        // Fissuras, olhos, estrelas e a borda do vazio brilham no escuro
+        this.addLayer(new YmaPytuGlowLayer(this));
     }
 
     @Override
     public ResourceLocation getTextureLocation(YmaPytuBossEntity entity) {
-        if (entity.getBossPhase() == BossPhase.ENRAGED) {
-            return ENRAGED_TEXTURE;
-        }
-        return PHASE_ONE_TEXTURE;
+        return BODY_TEXTURE;
     }
 
     /**

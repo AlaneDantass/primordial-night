@@ -158,11 +158,41 @@ public class YmaPytuBossEntity extends Monster {
         // O IDLE fica sempre em loop; o modelo diminui o peso dele enquanto um ataque toca
         this.idleAnimationState.startIfStopped(this.tickCount);
 
+        this.spawnAmbientParticles();
+
         // Terminada a animação de combate (e o tempo de saída suave), desliga o AnimationState
         if (this.activeCombatState != null && this.activeCombatState != this.deathAnimationState
                 && this.tickCount > this.combatEndTick + COMBAT_FADE_OUT_TICKS) {
             this.activeCombatState.stop();
             this.activeCombatState = null;
+        }
+    }
+
+    /**
+     * Partículas só no cliente (não passam pela rede). Fase 1: cinza subindo devagar.
+     * Fase 2: o vazio do peito puxa partículas para dentro (PORTAL já viaja de volta ao ponto de origem).
+     */
+    private void spawnAmbientParticles() {
+        if (this.isDeadOrDying()) {
+            return;
+        }
+        float transform = this.getTransformProgress(this.tickCount);
+        double yawRad = Math.toRadians(this.yBodyRot);
+        double frontX = -Math.sin(yawRad) * 0.7D;
+        double frontZ = Math.cos(yawRad) * 0.7D;
+        double chestY = this.getY() + 2.75D + transform * 0.65D;
+        if (transform > 0.3F) {
+            for (int i = 0; i < 2; i++) {
+                this.level().addParticle(ParticleTypes.PORTAL,
+                        this.getX() + frontX, chestY, this.getZ() + frontZ,
+                        (this.random.nextDouble() - 0.5D) * 3.0D,
+                        (this.random.nextDouble() - 0.5D) * 3.0D,
+                        (this.random.nextDouble() - 0.5D) * 3.0D);
+            }
+        } else if (this.random.nextInt(4) == 0) {
+            this.level().addParticle(ParticleTypes.WHITE_ASH,
+                    this.getRandomX(1.5D), this.getY() + this.random.nextDouble() * 4.0D, this.getRandomZ(1.5D),
+                    0.0D, 0.02D, 0.0D);
         }
     }
 
@@ -188,6 +218,37 @@ public class YmaPytuBossEntity extends Monster {
         float fadeIn = Math.min(1.0F, (ageInTicks - this.combatStartTick) / COMBAT_FADE_IN_TICKS);
         float fadeOut = 1.0F - Math.max(0.0F, (ageInTicks - this.combatEndTick) / COMBAT_FADE_OUT_TICKS);
         return Math.max(0.0F, Math.min(fadeIn, fadeOut));
+    }
+
+    // Tempos do storyboard da transformação (segundos da animação ENRAGE -> progresso 0..1)
+    private static final float[][] TRANSFORM_BEATS = {
+            {0.0F, 1.2F, 0.0F, 0.0F},    // silêncio
+            {1.2F, 2.6F, 0.0F, 0.12F},   // fenda
+            {2.6F, 4.0F, 0.12F, 0.35F},  // suspensão
+            {4.0F, 5.2F, 0.35F, 0.8F},   // ruptura
+            {5.2F, 6.6F, 0.8F, 1.0F}     // revelação
+    };
+
+    /**
+     * Quanto o corpo já perdeu a forma (0 = fase 1, 1 = fase 2), usado pelo modelo v2.
+     * Durante a animação de fúria segue o storyboard; depois fica em 1.
+     */
+    public float getTransformProgress(float ageInTicks) {
+        if (this.getBossPhase() != BossPhase.ENRAGED) {
+            return 0.0F;
+        }
+        if (this.activeCombatState != this.enrageAnimationState) {
+            return 1.0F;
+        }
+        float seconds = (ageInTicks - this.combatStartTick) / 20.0F;
+        for (float[] beat : TRANSFORM_BEATS) {
+            if (seconds < beat[1]) {
+                float x = Math.max(0.0F, Math.min(1.0F, (seconds - beat[0]) / (beat[1] - beat[0])));
+                float eased = x * x * (3.0F - 2.0F * x);
+                return beat[2] + (beat[3] - beat[2]) * eased;
+            }
+        }
+        return 1.0F;
     }
 
     public float getIdleAnimationWeight(float ageInTicks) {
