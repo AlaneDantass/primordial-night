@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
+import net.poo.primordialnight.entity.enums.BossAnimation;
 import net.poo.primordialnight.entity.enums.BossPhase;
 
 import java.util.List;
@@ -30,6 +31,8 @@ public class VoidSlamAttack extends AbstractBossAttack {
     private static final float SLAM_BASE_DAMAGE = 14.0F;
     private static final double SHOCKWAVE_RADIUS = 5.0D;
     private static final double VERTICAL_KNOCKUP_VELOCITY = 0.65D;
+    // Na animação YMA_PYTU_SLAM os braços batem no chão por volta de 0.9s (18 ticks)
+    private static final int SLAM_WINDUP_TICKS = 18;
 
     public VoidSlamAttack() {
         super(SLAM_COOLDOWN_TICKS, SLAM_BASE_DAMAGE, BossPhase.PHASE_ONE);
@@ -45,6 +48,16 @@ public class VoidSlamAttack extends AbstractBossAttack {
             return false;
         }
         return boss.distanceToSqr(target) <= SHOCKWAVE_RADIUS * SHOCKWAVE_RADIUS;
+    }
+
+    @Override
+    public BossAnimation getAnimation() {
+        return BossAnimation.SLAM;
+    }
+
+    @Override
+    public int getWindupTicks() {
+        return SLAM_WINDUP_TICKS;
     }
 
     @Override

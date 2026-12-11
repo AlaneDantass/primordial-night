@@ -25,8 +25,11 @@ public class YmaPytuRenderer extends MobRenderer<YmaPytuBossEntity, YmaPytuModel
 
     private static final ResourceLocation PHASE_ONE_TEXTURE =
             new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_phase_one.png");
+    // TODO (Dev 3): a textura da fúria (yma_pytu_enraged.png) ainda está sendo desenhada.
+    // Enquanto ela não chega, a fase 2 usa a mesma textura da fase 1 para não aparecer o quadriculado roxo e preto.
+    // Quando o arquivo existir, troque "yma_pytu_phase_one.png" abaixo por "yma_pytu_enraged.png".
     private static final ResourceLocation ENRAGED_TEXTURE =
-            new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_enraged.png");
+            new ResourceLocation(PrimordialNightMod.MOD_ID, "textures/entity/yma_pytu_phase_one.png");
 
     public YmaPytuRenderer(EntityRendererProvider.Context context) {
         super(context, new YmaPytuModel<>(context.bakeLayer(ModModelLayers.YMA_PYTU_LAYER)), 1.2F);
@@ -38,6 +41,15 @@ public class YmaPytuRenderer extends MobRenderer<YmaPytuBossEntity, YmaPytuModel
             return ENRAGED_TEXTURE;
         }
         return PHASE_ONE_TEXTURE;
+    }
+
+    /**
+     * O Minecraft gira o corpo de lado quando um mob morre. Retornamos 0
+     * para quem cuida da queda ser a animação YMA_PYTU_DEATH do Dev 3.
+     */
+    @Override
+    protected float getFlipDegrees(YmaPytuBossEntity entity) {
+        return 0.0F;
     }
 
     @Override
