@@ -196,8 +196,6 @@ public class YmaPytuBossEntity extends Monster {
     private int lastTauntIndex = -1;
     private List<BlockPos> removedPortalBlocks = new ArrayList<>();
 
-    //
-    //
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.primordialnight.yma_pytu_boss"),
             BossEvent.BossBarColor.PURPLE,
@@ -233,8 +231,12 @@ public class YmaPytuBossEntity extends Monster {
         this.entityData.define(DATA_PHASE, BossPhase.PHASE_ONE.getPhaseId());
     }
     
-    //*!=================================KALEBE ESPECIFICA MELHOR==========================================================================
-    //essa parte éuma arquitetura nativa para mods do mine
+    //! Cérebro do boss: as metas (Goals) do Minecraft
+    /*Essa parte é uma arquitetura nativa dos mods do mine. Cada meta (Goal) é uma classe separada e o número é a
+    prioridade: quanto menor, mais importante. A cada tick o goalSelector escolhe a meta de maior prioridade que pode rodar
+    (canUse) e pausa as que usam os mesmos controles (movimento, olhar). O goalSelector decide o que o boss FAZ, e o
+    targetSelector decide QUEM ele ataca. Aqui aparece herança e polimorfismo: TeleportBehindTargetGoal e YmaPytuAttackGoal
+    são metas nossas que herdam de Goal e MeleeAttackGoal, e o Minecraft chama os métodos delas sem saber qual é qual.*/
 
     @Override
     protected void registerGoals() { //quantifica a prioridade do cérebro do boss (goal=meta/objetivo)
@@ -278,7 +280,7 @@ public class YmaPytuBossEntity extends Monster {
     @Override
     public void tick() { //Tick = o "pulso cardíaco"
         super.tick();
-        if (this.level().isClientSide()) { //verifica se está do lado do servidor, se sim, está rodano na máquina do jogador renderizando gráficos
+        if (this.level().isClientSide()) { //verifica se está do lado do cliente, ou seja, rodando na máquina do jogador que desenha os gráficos
             this.setupAnimationStates();
         }
 
@@ -1020,12 +1022,12 @@ public class YmaPytuBossEntity extends Monster {
 }
 
 
-//! CHECK LIST:
-/*Barreira da Arena: Você moveu a chamada this.spawnArenaBoundaryParticles(serverLevel) para fora do if, garantindo que ela rode durante toda a luta!
--Método Auxiliar spawnArenaBoundaryParticles: Cálculo trigonométrico (2𝜋/24) com Math.cos e Math.sin, raio de 16 blocos e proteção de performance com tickCount % 10 != 0.
--Máquina de Estados e Fúria: Condição estrita checando proporção de vida e BossPhase.PHASE_ONE.
--Ajuste Dinâmico de Velocidade: Atualização no Attributes.MOVEMENT_SPEED usando o multiplicador encapsulado do Enum.
--Efeito Visual da Fúria: Disparo das partículas de portal na altura do peito do Boss (𝑌+1.5).
+//! Resumo do ciclo de luta (implementado em customServerAiStep() e spawnArenaBoundaryParticles())
+/*-Barreira da Arena: a chamada this.spawnArenaBoundaryParticles(serverLevel) fica fora do if, então a barreira roda durante toda a luta.
+-Método Auxiliar spawnArenaBoundaryParticles: cálculo trigonométrico (2𝜋/24) com Math.cos e Math.sin, raio de 16 blocos e proteção de desempenho com tickCount % 10 != 0.
+-Máquina de Estados e Fúria: condição estrita checando a proporção de vida e BossPhase.PHASE_ONE.
+-Ajuste Dinâmico de Velocidade: atualização no Attributes.MOVEMENT_SPEED usando o multiplicador encapsulado do Enum.
+-Efeito Visual da Fúria: disparo das partículas de portal na altura do peito do Boss (𝑌+1.5).
 */
 
 //! Graceful Degradation e tolerância a falhas (implementado em getBossPhase() e InvalidBossPhaseException)

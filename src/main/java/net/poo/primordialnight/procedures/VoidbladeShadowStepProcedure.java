@@ -41,12 +41,5 @@ public class VoidbladeShadowStepProcedure {
         }
         player.getCooldowns().addCooldown(bladeStack.getItem(), cooldownTicks);
         bladeStack.hurtAndBreak(durabilityCost, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
-
-        // TODO (Dev 4):
-        // 1. Propel the player forward along player.getLookAngle().scale(shadowStepForce) and set player.hurtMarked = true.
-        // 2. Spawn ParticleTypes.PORTAL and ParticleTypes.SQUID_INK via ServerLevel.sendParticles().
-        // 3. Deal SHADOW_STEP_AOE_DAMAGE to nearby hostile entities within AOE_DAMAGE_RADIUS.
-        // 4. Apply cooldown: player.getCooldowns().addCooldown(bladeStack.getItem(), cooldownTicks).
-        // 5. Consume durability: bladeStack.hurtAndBreak(durabilityCost, player, p -> p.broadcastBreakEvent(player.getUsedItemHand())).
     }
 }
