@@ -54,7 +54,7 @@ public class TeleportBehindTargetGoal extends Goal {
             --this.cooldownTimer;
             return false;
         }
-        if (this.boss.isAttacking() || this.boss.isEnrageTransitioning()) {
+        if (this.boss.isAttacking() || this.boss.isActionLocked()) {
             return false;
         }
         LivingEntity target = this.boss.getTarget();
@@ -77,7 +77,8 @@ public class TeleportBehindTargetGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return this.windupTicks > 0;
+        // Cena roteirizada (fúria ou introdução do último suspiro) interrompe um teleporte em preparo
+        return this.windupTicks > 0 && !this.boss.isActionLocked();
     }
 
     @Override

@@ -61,12 +61,12 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
     @Override
     protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
         if (this.meleeWindupTicks > 0 || this.meleeCooldownTicks > 0 || this.pendingAttack != null
-                || this.bossEntity.isEnrageTransitioning()) {
+                || this.bossEntity.isActionLocked()) {
             return;
         }
         if (distToEnemySqr <= this.getAttackReachSqr(enemy)) {
             // Na fase 2, metade dos golpes segura o braço no alto antes de descer (quebra o ritmo)
-            boolean heldStrike = this.bossEntity.getBossPhase() == BossPhase.ENRAGED && this.mob.getRandom().nextBoolean();
+            boolean heldStrike = this.bossEntity.getBossPhase() != BossPhase.PHASE_ONE && this.mob.getRandom().nextBoolean();
             this.bossEntity.playAnimation(heldStrike ? BossAnimation.ATTACK_HELD : BossAnimation.ATTACK);
             this.bossEntity.setAttacking(true);
             this.meleeWindupTicks = heldStrike ? HELD_MELEE_WINDUP_TICKS : MELEE_WINDUP_TICKS;
@@ -76,7 +76,7 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
     @Override
     public void tick() {
         // Transição para a fase 2: nenhum ataque e nenhum passo até a animação terminar
-        if (this.bossEntity.isEnrageTransitioning()) {
+        if (this.bossEntity.isActionLocked()) {
             this.cancelPendingAttacks();
             this.mob.getNavigation().stop();
             return;
