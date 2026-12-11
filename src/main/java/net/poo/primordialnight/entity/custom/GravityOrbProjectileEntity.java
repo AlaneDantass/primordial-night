@@ -6,6 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -32,6 +33,9 @@ public class GravityOrbProjectileEntity extends AbstractHurtingProjectile {
     private static final float ORB_DAMAGE = 6.0F;
     private static final int LEVITATION_DURATION_TICKS = 50;
     private static final int DARKNESS_DURATION_TICKS = 80;
+
+    // Giro contínuo do modelo 3D (GRAVITY_ORB_SPIN), lido pelo GravityOrbModel no cliente
+    public final AnimationState spinAnimationState = new AnimationState();
 
     public GravityOrbProjectileEntity(EntityType<? extends AbstractHurtingProjectile> entityType, Level level) {
         super(entityType, level);
@@ -116,6 +120,7 @@ public class GravityOrbProjectileEntity extends AbstractHurtingProjectile {
 
         // Trail de partículas visível para todos (cliente e servidor)
         if (this.level().isClientSide()) {
+            this.spinAnimationState.startIfStopped(this.tickCount);
             this.level().addParticle(ParticleTypes.DRAGON_BREATH,
                     this.getX(), this.getY(), this.getZ(),
                     0.0, 0.0, 0.0);
