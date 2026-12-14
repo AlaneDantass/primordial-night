@@ -3,6 +3,7 @@ package net.poo.primordialnight.entity.ai.attack;
 import net.minecraft.world.entity.LivingEntity;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.entity.enums.BossPhase;
+import net.poo.primordialnight.entity.exceptions.InvalidAttackTargetException;
 
 /**
  * Abstract base class for all Yma-Pytu boss attacks (Template Method + Strategy Pattern).
@@ -41,9 +42,28 @@ public abstract class AbstractBossAttack implements BossAttackAction {
     }
 
     @Override
-    public final int performAttack(YmaPytuBossEntity boss, LivingEntity target) {
+    public final int performAttack(YmaPytuBossEntity boss, LivingEntity target) throws InvalidAttackTargetException {
+        this.validateTarget(boss, target);
         this.executeAttack(boss, target);
         return this.cooldownTicks;
+    }
+
+    //! Integridade do alvo (tratado com try/catch em YmaPytuAttackGoal.tick())
+    /*Entre o começo da animação e o golpe passam de 12 a 18 ticks. Nesse tempo o jogador pode morrer, sair do jogo
+    ou atravessar um portal. Antes de executar o ataque conferimos se o alvo ainda existe, está vivo e está no mesmo mundo
+    que o boss. Se não estiver, lançamos a InvalidAttackTargetException em vez de deixar o executeAttack() rodar com um alvo
+    quebrado. Como essa checagem fica aqui na classe abstrata, ela vale para todos os ataques filhos sem repetir código.*/
+    private void validateTarget(YmaPytuBossEntity boss, LivingEntity target) throws InvalidAttackTargetException {
+        String attackName = this.getClass().getSimpleName();
+        if (target == null) {
+            throw new InvalidAttackTargetException(attackName, "nenhum alvo");
+        }
+        if (!target.isAlive() || target.isRemoved()) {
+            throw new InvalidAttackTargetException(attackName, "o alvo morreu ou foi removido do mundo");
+        }
+        if (target.level() != boss.level()) {
+            throw new InvalidAttackTargetException(attackName, "o alvo mudou de dimensão");
+        }
     }
 
     /**
