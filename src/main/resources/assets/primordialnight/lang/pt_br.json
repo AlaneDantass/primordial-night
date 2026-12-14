@@ -3,5 +3,8 @@
   "entity.primordialnight.yma_pytu_boss": "Ymã-Pytũ, A Primeira Noite",
   "item.primordialnight.yma_pytu_spawn_egg": "Ovo de Invocação de Ymã-Pytũ",
   "item.primordialnight.end_compass": "Olho de Pytũ (Bússola do Vazio)",
-  "item.primordialnight.voidblade_sword": "Lâmina de Pytũ (O Estilhaço da Primeira Noite)"
+  "item.primordialnight.voidblade_sword": "Lâmina de Pytũ (O Estilhaço da Primeira Noite)",
+  "subtitles.primordialnight.yma_pytu.roar": "Ymã-Pytũ ruge",
+  "subtitles.primordialnight.yma_pytu.phase_transition": "Ymã-Pytũ desperta em fúria",
+  "subtitles.primordialnight.yma_pytu.stomp": "Pisão Abissal"
 }
