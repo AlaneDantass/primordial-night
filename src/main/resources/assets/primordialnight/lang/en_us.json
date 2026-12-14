@@ -3,5 +3,8 @@
   "entity.primordialnight.yma_pytu_boss": "Ymã-Pytũ, The First Night",
   "item.primordialnight.yma_pytu_spawn_egg": "Ymã-Pytũ Spawn Egg",
   "item.primordialnight.end_compass": "Eye of Pytũ (Void Compass)",
-  "item.primordialnight.voidblade_sword": "Blade of Pytũ (Shard of the First Night)"
+  "item.primordialnight.voidblade_sword": "Blade of Pytũ (Shard of the First Night)",
+  "subtitles.primordialnight.yma_pytu.roar": "Ymã-Pytũ roars",
+  "subtitles.primordialnight.yma_pytu.phase_transition": "Ymã-Pytũ awakens in fury",
+  "subtitles.primordialnight.yma_pytu.stomp": "Abyssal Stomp"
 }

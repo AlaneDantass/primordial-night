@@ -16,6 +16,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -50,6 +51,7 @@ import net.poo.primordialnight.entity.enums.BossPhase;
 import net.poo.primordialnight.entity.exceptions.InvalidBossPhaseException;
 import net.poo.primordialnight.procedures.DragonArenaFinalStandProcedure;
 import net.poo.primordialnight.procedures.SanctuaryArenaBuilderProcedure;
+import net.poo.primordialnight.sound.ModSounds;
 
 /**
  * Main Boss Entity: Yma-Pytu, The First Night (Titanic Void Golem of The End).
@@ -518,6 +520,9 @@ public class YmaPytuBossEntity extends Monster {
             this.setBossPhase(BossPhase.ENRAGED); //Não precisei enviar os parâmetros, pois como o bossPhase é um enum, ele já tem a fase com os parâmetros definidos.
             this.enrageTransitionTicks = BossAnimation.ENRAGE.getDurationTicks();
             this.setAttacking(false);
+            // Som da transição de fase, tocado junto com o início da animação ENRAGE
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(),
+                    ModSounds.YMA_PYTU_PHASE_TRANSITION.get(), SoundSource.HOSTILE, 3.0F, 1.0F);
         }
 
         // Se a fúria impediu o início do último suspiro no golpe, ele começa assim que a transição acabar
@@ -569,6 +574,9 @@ public class YmaPytuBossEntity extends Monster {
                 0.5, 0.5, 0.5,        // 6. Espalhamento (meio bloco para cada lado)
                 0.1                   // 7. Velocidade em que elas voam
                 );
+                // Rugido grave na ruptura: marca o momento em que a fase 2 começa de verdade
+                serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                        ModSounds.YMA_PYTU_ROAR.get(), SoundSource.HOSTILE, 3.0F, 0.8F);
             }
 
             if (--this.enrageTransitionTicks == 0) {
@@ -627,6 +635,9 @@ public class YmaPytuBossEntity extends Monster {
                     .append(Component.literal(SUMMON_DIALOGUE[line]).withStyle(ChatFormatting.LIGHT_PURPLE));
             DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, message);
             if (line == SUMMON_DIALOGUE.length - 1) {
+                // Última fala da invocação: o rugido anuncia que a luta começou
+                serverLevel.playSound(null, this.getX(), this.getY(), this.getZ(),
+                        ModSounds.YMA_PYTU_ROAR.get(), SoundSource.HOSTILE, 3.0F, 1.0F);
                 this.summonDialogueTicks = -1;
                 return;
             }
