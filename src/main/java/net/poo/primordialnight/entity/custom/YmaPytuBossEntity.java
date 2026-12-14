@@ -91,20 +91,22 @@ public class YmaPytuBossEntity extends Monster {
     private static final int ARENA_ROAM_RADIUS = DragonArenaFinalStandProcedure.DRAGON_ARENA_RADIUS - 3; //mantém o boss dentro da muralha da arena
     private static final int TAUNT_MIN_TICKS = 300;
     private static final int TAUNT_MAX_TICKS = 500;
+    // Falas do boss: aqui ficam só as chaves de tradução; os textos estão em lang/pt_br.json e lang/en_us.json
+    private static final String DIALOGUE_KEY = "chat.primordialnight.yma_pytu.";
     private static final List<String> TAUNTS = List.of(
-            "Essa arena é minha!",
-            "Você é fraco.",
-            "O Dragão do Fim nunca vai se comparar a mim!",
-            "Seus cristais, minha força.",
-            "Ajoelhe-se diante da Primeira Noite.",
-            "Fuja enquanto ainda pode... ah, o portal está fechado.");
+            DIALOGUE_KEY + "taunt.1",
+            DIALOGUE_KEY + "taunt.2",
+            DIALOGUE_KEY + "taunt.3",
+            DIALOGUE_KEY + "taunt.4",
+            DIALOGUE_KEY + "taunt.5",
+            DIALOGUE_KEY + "taunt.6");
     private static final double DROP_POP_SPEED = 0.2D; //impulso inicial do drop: ele pula um pouco e cai com gravidade normal
     private static final double DROP_PODIUM_MIN_DISTANCE = 6.0D; //distância mínima do pódio do End para o loot não cair em cima do ovo
     private static final String[] SUMMON_DIALOGUE = {
-            "Então foi você que ouviu os Endermans...",
-            "Não gosto nada do que você está fazendo.",
-            "Você não vai conseguir salvá-los.",
-            "Você é só mais um que vai morrer pelo tormento dos outros."};
+            DIALOGUE_KEY + "summon.1",
+            DIALOGUE_KEY + "summon.2",
+            DIALOGUE_KEY + "summon.3",
+            DIALOGUE_KEY + "summon.4"};
     private static final int SUMMON_DIALOGUE_INTERVAL_TICKS = 40;
 
     // Morte no estilo do Ender Dragon: 10 s subindo, com raios de luz, explosões no fim e loot só no final
@@ -149,10 +151,10 @@ public class YmaPytuBossEntity extends Monster {
                     / (FINAL_STAND_INTRO_TICKS - ARENA_BUILD_MARGIN_TICKS); //teto de (2R+1) / ticks disponíveis
     private static final int INTRO_PARTICLE_INTERVAL_TICKS = 10;
     private static final String[] FINAL_STAND_INTRO_LINES = {
-            "Basta! Vocês acham que me venceram?",
-            "Sintam o peso da Primeira Noite!",
-            "Esta arena é pequena demais para o nosso fim...",
-            "Venham. Testemunhem meu verdadeiro trono!"
+            DIALOGUE_KEY + "final_stand.1",
+            DIALOGUE_KEY + "final_stand.2",
+            DIALOGUE_KEY + "final_stand.3",
+            DIALOGUE_KEY + "final_stand.4"
     };
     // Anéis de Presas do Invocador durante as cenas: a onda interna sai na hora e a externa 6 ticks depois
     private static final int FANG_RING_INTERVAL_TICKS = 20;
@@ -623,9 +625,7 @@ public class YmaPytuBossEntity extends Monster {
         }
         if (this.summonDialogueTicks % SUMMON_DIALOGUE_INTERVAL_TICKS == 0) {
             int line = this.summonDialogueTicks / SUMMON_DIALOGUE_INTERVAL_TICKS;
-            Component message = Component.literal("<Yma-Pytũ> ").withStyle(ChatFormatting.DARK_PURPLE)
-                    .append(Component.literal(SUMMON_DIALOGUE[line]).withStyle(ChatFormatting.LIGHT_PURPLE));
-            DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, message);
+            DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, bossLine(SUMMON_DIALOGUE[line]));
             if (line == SUMMON_DIALOGUE.length - 1) {
                 this.summonDialogueTicks = -1;
                 return;
@@ -645,9 +645,7 @@ public class YmaPytuBossEntity extends Monster {
         this.stunTicks = STUN_DURATION_TICKS;
         this.getNavigation().stop();
         this.setAttacking(false);
-        Component message = Component.literal("<Yma-Pytũ> ").withStyle(ChatFormatting.DARK_PURPLE)
-                .append(Component.literal("Você me paralisou!!!").withStyle(ChatFormatting.LIGHT_PURPLE));
-        DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, message);
+        DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, bossLine(DIALOGUE_KEY + "stun"));
     }
 
     public boolean isStunned() {
@@ -735,9 +733,16 @@ public class YmaPytuBossEntity extends Monster {
     }
 
     private void sendIntroLine(ServerLevel serverLevel, int index) {
-        Component message = Component.literal("<Yma-Pytũ> ").withStyle(ChatFormatting.DARK_PURPLE)
-                .append(Component.literal(FINAL_STAND_INTRO_LINES[index]).withStyle(ChatFormatting.LIGHT_PURPLE));
-        DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, message);
+        DragonArenaFinalStandProcedure.sendChatNear(serverLevel, this, bossLine(FINAL_STAND_INTRO_LINES[index]));
+    }
+
+    /**
+     * Monta uma fala do boss no chat: "<Yma-Pytũ> " em roxo escuro + a fala em roxo claro.
+     * Component.translatable envia só a chave; cada jogador vê o texto no idioma do próprio jogo.
+     */
+    private static Component bossLine(String key) {
+        return Component.translatable(DIALOGUE_KEY + "prefix").withStyle(ChatFormatting.DARK_PURPLE)
+                .append(Component.translatable(key).withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
     /** Leva o boss e os jogadores próximos ao pódio do dragão, quebra o portal e renasce os cristais. */
@@ -770,10 +775,10 @@ public class YmaPytuBossEntity extends Monster {
         DragonArenaFinalStandProcedure.respawnCrystals(serverLevel, this.headBeamTarget());
 
         DragonArenaFinalStandProcedure.sendTitle(serverLevel, podiumTop,
-                Component.literal("Os Cristais do Fim despertaram!"),
-                Component.literal("Destrua os cristais: eles curam Yma-Pytũ"));
+                Component.translatable("title.primordialnight.crystals_awakened"),
+                Component.translatable("title.primordialnight.crystals_awakened.subtitle"));
         DragonArenaFinalStandProcedure.sendChat(serverLevel, podiumTop,
-                Component.literal("§5O portal se fechou. Ninguém escapa enquanto Yma-Pytũ viver."));
+                Component.translatable("chat.primordialnight.portal_closed").withStyle(ChatFormatting.DARK_PURPLE));
         DragonArenaFinalStandProcedure.spawnCaptiveEndermen(serverLevel, podiumTop);
         this.endermanPleaCooldownTicks = ENDERMAN_PLEA_INITIAL_TICKS;
         this.finalStandStarted = true;
@@ -803,9 +808,7 @@ public class YmaPytuBossEntity extends Monster {
     }
 
     private void sendTaunt(ServerLevel serverLevel, BlockPos podiumTop, int index) {
-        Component message = Component.literal("<Yma-Pytũ> ").withStyle(ChatFormatting.DARK_PURPLE)
-                .append(Component.literal(TAUNTS.get(index)).withStyle(ChatFormatting.LIGHT_PURPLE));
-        DragonArenaFinalStandProcedure.sendChat(serverLevel, podiumTop, message);
+        DragonArenaFinalStandProcedure.sendChat(serverLevel, podiumTop, bossLine(TAUNTS.get(index)));
     }
 
     /** A cada 5 ticks os raios seguem o boss; a cada segundo os cristais curam; sem cristais ele fica vulnerável. */
@@ -821,8 +824,8 @@ public class YmaPytuBossEntity extends Monster {
         if (crystals.isEmpty()) {
             this.setBossPhase(BossPhase.VULNERABLE);
             DragonArenaFinalStandProcedure.sendTitle(serverLevel, podiumTop,
-                    Component.literal("Os cristais caíram!"),
-                    Component.literal("Yma-Pytũ está enfraquecido"));
+                    Component.translatable("title.primordialnight.crystals_fallen"),
+                    Component.translatable("title.primordialnight.crystals_fallen.subtitle"));
             return;
         }
         if (this.tickCount % CRYSTAL_HEAL_INTERVAL_TICKS != 0) {
@@ -843,7 +846,7 @@ public class YmaPytuBossEntity extends Monster {
             DragonArenaFinalStandProcedure.restoreExitPortal(serverLevel, this.removedPortalBlocks);
             this.removedPortalBlocks.clear();
             DragonArenaFinalStandProcedure.sendChat(serverLevel, DragonArenaFinalStandProcedure.findEggPos(serverLevel),
-                    Component.literal("§dO portal do End se reabriu."));
+                    Component.translatable("chat.primordialnight.portal_reopened").withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         if (!this.level().isClientSide() && reason.shouldDestroy() && this.dragonArenaFloorY != null
                 && this.level() instanceof ServerLevel serverLevel) {
