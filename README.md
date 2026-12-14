@@ -10,7 +10,7 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-7b3fe4?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
-**[🌑 Página do mod](https://alanedantass.github.io/primordial-night/)** · **[⬇ Baixar v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest)** · [▶ Curta](https://youtu.be/SfI7VHwOusM) · [▶ Trailer](https://youtu.be/YQi03bo-1lw) · [Roteiro da luta](_docs/ROTEIRO_LUTA_YMA_PYTU.md) · [Relatar um bug](https://github.com/AlaneDantass/primordial-night/issues)
+**[🌑 Página do mod](https://alanedantass.github.io/primordial-night/)** · **[⬇ Baixar v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest)** · [▶ Curta](https://youtu.be/SfI7VHwOusM) · [▶ Trailer](https://youtu.be/YQi03bo-1lw) · [📄 Relatório](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing) · [Roteiro da luta](_docs/ROTEIRO_LUTA_YMA_PYTU.md) · [Relatar um bug](https://github.com/AlaneDantass/primordial-night/issues)
 
 <img src="_docs/screenshots/phase2.jpg" alt="Ymã-Pytũ na segunda fase" width="720">
 
@@ -34,6 +34,7 @@
 | **Download do mod** (`primordialnight-1.0.0.jar`) | https://github.com/AlaneDantass/primordial-night/releases/latest |
 | **Curta: a história do chefe** | https://youtu.be/SfI7VHwOusM |
 | **Trailer: a luta dentro do jogo** | https://youtu.be/YQi03bo-1lw |
+| **Relatório do trabalho (POO, UFPB)** | [Google Docs](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing) |
 | **Roteiro completo da luta** | [`_docs/ROTEIRO_LUTA_YMA_PYTU.md`](_docs/ROTEIRO_LUTA_YMA_PYTU.md) |
 
 ## Sobre
@@ -126,7 +127,11 @@ Precisa do **JDK 17**. Os arquivos-fonte dos modelos no Blockbench estão em [`b
 
 ## 🎓 Projeto acadêmico (POO, UFPB)
 
-Este mod foi feito como trabalho final da disciplina de **Programação Orientada a Objetos (POO 26.2)** da Universidade Federal da Paraíba, Centro de Informática. A tabela abaixo mostra onde cada conceito de POO aparece no código.
+Este mod foi feito como trabalho final da disciplina de **Programação Orientada a Objetos (POO 26.2)** da Universidade Federal da Paraíba, Centro de Informática.
+
+> 📄 **[Relatório do projeto final (Google Docs)](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing)**: o documento completo do trabalho entregue à disciplina.
+
+A tabela abaixo mostra onde cada conceito de POO aparece no código.
 
 | Conceito | Onde está no código |
 | --- | --- |
@@ -176,7 +181,7 @@ src/main/java/net/poo/primordialnight/
 
 ## Créditos
 
-- **Equipe:** Alane, Danilo, Arthur e Kalebe.
+- **Equipe:** Alane Dantas, Arthur Gabriel, Danilo Chacon, Kalebe Carvalho e Paulo Cesar.
 - **História:** Ymã-Pytũ, a Primeira Noite, é ficção original da equipe.
 - **Arquitetura:** estrutura arquitetural e padrões de convenções inspirados nos repositórios de Rômulo Henri ([@romhenri](https://github.com/romhenri)), `rise-modpack` e `drg-stock`.
 - **Referências de modding:** Kaupenjoe (`Forge-Tutorial-1.20.X`), `Bosses-of-Mass-Destruction-FORGE`, `mirror-abyss`, `silver-samurai-boss`, `Astram_Anvishya_Asuram`, `AlexsMobs` e `boss-locator`.
@@ -224,4 +229,4 @@ Eye of Pytũ recipe: a Compass in the center, Crying Obsidian on the sides and E
 
 Requires **JDK 17**. Run `./gradlew build` (the jar goes to `build/libs/`) or `./gradlew runClient`.
 
-Made as the final project of the Object-Oriented Programming course at the Federal University of Paraíba (UFPB). Released under the [MIT License](https://opensource.org/licenses/MIT).
+Made as the final project of the Object-Oriented Programming course at the Federal University of Paraíba (UFPB). [Project report (Portuguese, Google Docs)](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing). Released under the [MIT License](https://opensource.org/licenses/MIT).
