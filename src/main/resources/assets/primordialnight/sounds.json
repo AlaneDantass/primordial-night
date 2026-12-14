@@ -1,0 +1,20 @@
+{
+  "yma_pytu.roar": {
+    "subtitle": "subtitles.primordialnight.yma_pytu.roar",
+    "sounds": [
+      { "name": "minecraft:entity.ravager.roar", "type": "event" }
+    ]
+  },
+  "yma_pytu.phase_transition": {
+    "subtitle": "subtitles.primordialnight.yma_pytu.phase_transition",
+    "sounds": [
+      { "name": "minecraft:entity.wither.spawn", "type": "event" }
+    ]
+  },
+  "yma_pytu.stomp": {
+    "subtitle": "subtitles.primordialnight.yma_pytu.stomp",
+    "sounds": [
+      { "name": "minecraft:entity.generic.explode", "type": "event" }
+    ]
+  }
+}
