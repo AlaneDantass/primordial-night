@@ -38,6 +38,7 @@ import net.poo.primordialnight.procedures.DragonArenaFinalStandProcedure;
 import net.poo.primordialnight.procedures.EndermanPleaGiftProcedure;
 import net.poo.primordialnight.procedures.SanctuaryArenaBuilderProcedure;
 import net.poo.primordialnight.procedures.TotemStructureValidator;
+import net.poo.primordialnight.procedures.exceptions.InvalidTotemStructureException;
 
 /**
  * Listens to Forge game events on the main Forge Event Bus.
@@ -123,12 +124,24 @@ public class ModEvents {
         }
 
         BlockPos clickedPos = event.getPos();
-        if (!TotemStructureValidator.isValidTotemStructure(level, clickedPos)) {
+        BlockPos totemGroundPos = clickedPos.below(TOTEM_HEIGHT);
+        boolean clickedOnAltar = totemGroundPos.equals(EndCompassItem.sanctuaryGroundPos);
+
+        //! Tratamento de exceção na leitura do Totem
+        /*O validador lança InvalidTotemStructureException quando o Totem está incompleto. Aqui capturamos o erro:
+        se o jogador está montando o Totem em cima do Altar de Pytũ, cancelamos a colocação do ovo (para ele não perder
+        a relíquia) e mostramos na tela o que está faltando. Longe do altar o ovo é colocado normalmente, como no jogo base.*/
+        try {
+            TotemStructureValidator.validateTotemStructure(level, clickedPos);
+        } catch (InvalidTotemStructureException exception) {
+            if (clickedOnAltar) {
+                event.setCanceled(true);
+                event.getEntity().displayClientMessage(Component.literal(exception.getMessage()), true);
+            }
             return;
         }
 
-        BlockPos totemGroundPos = clickedPos.below(TOTEM_HEIGHT);
-        if (!totemGroundPos.equals(EndCompassItem.sanctuaryGroundPos) || !level.getBlockState(totemGroundPos).is(Blocks.LODESTONE)) {
+        if (!clickedOnAltar || !level.getBlockState(totemGroundPos).is(Blocks.LODESTONE)) {
             event.setCanceled(true);
             event.getEntity().displayClientMessage(Component.literal("O Totem só pode ser ativado sobre a marcação do Altar de Pytũ!"), true);
             return;
@@ -140,21 +153,33 @@ public class ModEvents {
             // 1. Cancel default Dragon Egg placement so the player keeps the unique Dragon Egg in hand!
             event.setCanceled(true);
 
-            // 2. Dismantle the 4 Totem blocks with purple particles and thunder
-            TotemStructureValidator.dismantleTotemStructure(serverLevel, clickedPos);
+            //! Tratamento de exceção na construção da arena e na invocação do boss
+            /*O ritual mexe em milhares de blocos de uma vez (desmonta o Totem e ergue a arena) e cria o boss no mundo.
+            Se algo der errado no meio do caminho (um chunk que não carregou, outro mod mexendo nos mesmos blocos),
+            o Minecraft lança uma RuntimeException e, sem tratamento, o servidor inteiro cairia. Com o try/catch o erro
+            vai para o log com todos os detalhes, o jogador é avisado na tela e o jogo continua. O ovo do dragão
+            não se perde, porque a colocação dele já foi cancelada no passo 1.*/
+            try {
+                // 2. Dismantle the 4 Totem blocks with purple particles and thunder
+                TotemStructureValidator.dismantleTotemStructure(serverLevel, clickedPos);
 
-            // 3. Build the circular Sanctuary of the First Night arena around the ritual site
-            SanctuaryArenaBuilderProcedure.buildCircularSanctuaryArena(serverLevel, clickedPos.below());
+                // 3. Build the circular Sanctuary of the First Night arena around the ritual site
+                SanctuaryArenaBuilderProcedure.buildCircularSanctuaryArena(serverLevel, clickedPos.below());
 
-            YmaPytuBossEntity bossEntity = ModEntities.YMA_PYTU_BOSS.get().create(serverLevel);
-            if (bossEntity != null) {
-                BlockPos spawnPos = clickedPos.below();
-                bossEntity.setSanctuaryArenaCenter(spawnPos);
-                bossEntity.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5, 0.0F, 0.0F);
-                serverLevel.sendParticles(ParticleTypes.PORTAL, spawnPos.getX() + 0.5, spawnPos.getY() + 1.5, spawnPos.getZ() + 0.5, 40, 1.0, 1.0, 1.0, 0.2);
-                serverLevel.playSound(null, spawnPos, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.0F, 0.8F);
-                bossEntity.startSummonDialogue();
-                serverLevel.addFreshEntity(bossEntity);
+                // 4. Spawn Yma-Pytu in the center of the new arena
+                YmaPytuBossEntity bossEntity = ModEntities.YMA_PYTU_BOSS.get().create(serverLevel);
+                if (bossEntity != null) {
+                    BlockPos spawnPos = clickedPos.below();
+                    bossEntity.setSanctuaryArenaCenter(spawnPos);
+                    bossEntity.moveTo(spawnPos.getX() + 0.5, spawnPos.getY() + 1.0, spawnPos.getZ() + 0.5, 0.0F, 0.0F);
+                    serverLevel.sendParticles(ParticleTypes.PORTAL, spawnPos.getX() + 0.5, spawnPos.getY() + 1.5, spawnPos.getZ() + 0.5, 40, 1.0, 1.0, 1.0, 0.2);
+                    serverLevel.playSound(null, spawnPos, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.0F, 0.8F);
+                    bossEntity.startSummonDialogue();
+                    serverLevel.addFreshEntity(bossEntity);
+                }
+            } catch (RuntimeException exception) {
+                PrimordialNightMod.LOGGER.error("Falha no ritual do Totem em {}", clickedPos, exception);
+                player.displayClientMessage(Component.literal("O ritual falhou... a Primeira Noite não respondeu. Tente de novo."), true);
             }
         }
     }

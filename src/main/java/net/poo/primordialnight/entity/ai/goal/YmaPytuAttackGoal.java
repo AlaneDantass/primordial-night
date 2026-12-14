@@ -3,12 +3,14 @@ package net.poo.primordialnight.entity.ai.goal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.poo.primordialnight.PrimordialNightMod;
 import net.poo.primordialnight.entity.ai.attack.BossAttackAction;
 import net.poo.primordialnight.entity.ai.attack.GravityOrbAttack;
 import net.poo.primordialnight.entity.ai.attack.VoidSlamAttack;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.entity.enums.BossAnimation;
 import net.poo.primordialnight.entity.enums.BossPhase;
+import net.poo.primordialnight.entity.exceptions.InvalidAttackTargetException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -113,11 +115,15 @@ public class YmaPytuAttackGoal extends MeleeAttackGoal {
             if (--this.windupTicksRemaining > 0) {
                 return;
             }
-            if (target != null && target.isAlive()) {
-                // Polimorfismo: performAttack() chama o executeAttack() correto
-                // de cada subclasse (VoidSlamAttack ou GravityOrbAttack).
-                // Retorna o cooldown em ticks daquele ataque específico.
+            //! Tratamento de exceção: alvo inválido no momento do impacto
+            /*Polimorfismo: performAttack() chama o executeAttack() correto de cada subclasse (VoidSlamAttack ou
+            GravityOrbAttack) e retorna o cooldown em ticks daquele ataque específico. Antes disso a classe abstrata confere
+            se o alvo continua válido. Se não continuar, ela lança a InvalidAttackTargetException, que é capturada aqui:
+            o ataque é cancelado, o motivo vai para o log e a IA do boss segue funcionando em vez de fechar o jogo.*/
+            try {
                 this.specialAttackCooldownTicks = this.pendingAttack.performAttack(this.bossEntity, target);
+            } catch (InvalidAttackTargetException exception) {
+                PrimordialNightMod.LOGGER.debug("Ataque especial cancelado: {}", exception.getMessage());
             }
             this.pendingAttack = null;
             this.bossEntity.setAttacking(false);
