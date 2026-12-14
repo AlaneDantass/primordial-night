@@ -8,6 +8,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.poo.primordialnight.entity.custom.YmaPytuBossEntity;
 import net.poo.primordialnight.entity.enums.BossAnimation;
 import net.poo.primordialnight.entity.enums.BossPhase;
+import net.poo.primordialnight.sound.ModSounds;
 
 import java.util.List;
 
@@ -118,11 +119,11 @@ public class VoidSlamAttack extends AbstractBossAttack {
                 );
             }
 
-            // Som de impacto: explosão abafada (GENERIC_EXPLODE) no ponto do slam
+            // Som de impacto do Pisão Abissal (som próprio do mod, ver ModSounds / sounds.json)
             serverLevel.playSound(
                     null,                       // null = toca para todos os jogadores próximos
                     bossX, bossY, bossZ,
-                    SoundEvents.GENERIC_EXPLODE,
+                    ModSounds.YMA_PYTU_STOMP.get(),
                     SoundSource.HOSTILE,
                     1.5F,                       // volume
                     0.6F                        // pitch (grave, impacto pesado)
