@@ -10,7 +10,7 @@
 ![Version](https://img.shields.io/badge/version-1.0.0-7b3fe4?style=flat-square)
 ![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
 
-**[🌑 Página do mod](https://alanedantass.github.io/primordial-night/)** · **[⬇ Baixar v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest)** · [▶ Curta](https://youtu.be/SfI7VHwOusM) · [▶ Trailer](https://youtu.be/YQi03bo-1lw) · [📄 Relatório](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing) · [Roteiro da luta](_docs/ROTEIRO_LUTA_YMA_PYTU.md) · [Relatar um bug](https://github.com/AlaneDantass/primordial-night/issues)
+**[🌑 Página do mod](https://alanedantass.github.io/primordial-night/)** · **[⬇ Baixar v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest)** · [▶ Curta](https://youtu.be/SfI7VHwOusM) · [▶ Trailer](https://youtu.be/YQi03bo-1lw) · [📄 Relatório](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing) · [🧩 Diagrama UML](https://alanedantass.github.io/primordial-night/uml/) · [Roteiro da luta](_docs/ROTEIRO_LUTA_YMA_PYTU.md) · [Relatar um bug](https://github.com/AlaneDantass/primordial-night/issues)
 
 <img src="_docs/screenshots/phase2.jpg" alt="Ymã-Pytũ na segunda fase" width="720">
 
@@ -35,6 +35,7 @@
 | **Curta: a história do chefe** | https://youtu.be/SfI7VHwOusM |
 | **Trailer: a luta dentro do jogo** | https://youtu.be/YQi03bo-1lw |
 | **Relatório do trabalho (POO, UFPB)** | [Google Docs](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing) |
+| **Diagrama UML interativo** (boss + projeto completo) | https://alanedantass.github.io/primordial-night/uml/ |
 | **Roteiro completo da luta** | [`_docs/ROTEIRO_LUTA_YMA_PYTU.md`](_docs/ROTEIRO_LUTA_YMA_PYTU.md) |
 
 ## Sobre
@@ -130,6 +131,7 @@ Precisa do **JDK 17**. Os arquivos-fonte dos modelos no Blockbench estão em [`b
 Este mod foi feito como trabalho final da disciplina de **Programação Orientada a Objetos (POO 26.2)** da Universidade Federal da Paraíba, Centro de Informática.
 
 > 📄 **[Relatório do projeto final (Google Docs)](https://docs.google.com/document/d/1yOvzUzSa2AhVXbLvHKAZ_cxdmly97Y_f2t9Aq_Q-0BE/edit?usp=sharing)**: o documento completo do trabalho entregue à disciplina.
+> 🧩 **[Diagrama UML interativo](https://alanedantass.github.io/primordial-night/uml/)**: visão enxuta das classes do boss e diagrama completo do projeto.
 
 A tabela abaixo mostra onde cada conceito de POO aparece no código.
 
@@ -196,7 +198,7 @@ Distribuído sob a [Licença MIT](https://opensource.org/licenses/MIT).
 
 **Ymã-Pytũ: The First Night** is a two-phase boss fight in The End for **Minecraft 1.20.1 (Forge)**. Ymã-Pytũ is **original fiction created for this mod**: the name, the creature and the story were invented by the team and do not depict real myths, peoples or beliefs.
 
-**Links:** [mod page](https://alanedantass.github.io/primordial-night/) · [download v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest) · [short film](https://youtu.be/SfI7VHwOusM) · [gameplay trailer](https://youtu.be/YQi03bo-1lw)
+**Links:** [mod page](https://alanedantass.github.io/primordial-night/) · [download v1.0.0](https://github.com/AlaneDantass/primordial-night/releases/latest) · [UML diagram](https://alanedantass.github.io/primordial-night/uml/) · [short film](https://youtu.be/SfI7VHwOusM) · [gameplay trailer](https://youtu.be/YQi03bo-1lw)
 
 ### Features
 
