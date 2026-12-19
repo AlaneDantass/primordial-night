@@ -27,7 +27,7 @@ displayURL="https://alanedantass.github.io/primordial-night/" #optional
 # A file name (in the root of the mod JAR) containing a logo for display
 logoFile="logo.png" #optional
 # A text field displayed in the mod UI
-credits="Arquitetura inspirada nos repositórios de Rômulo Henri (@romhenri). Projeto final de POO, UFPB." #optional
+credits="Projeto final de Programação Orientada a Objetos, UFPB." #optional
 # A text field displayed in the mod UI
 authors="${mod_authors}" #optional
 # Display Test controls the display for your mod in the server connection screen

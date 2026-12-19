@@ -23,6 +23,6 @@ Eye of Pytũ recipe: a Compass in the center, Crying Obsidian on the sides and E
 Minecraft 1.20.1, Forge 47.3.5 or newer, Java 17. Install on the server and on every client.
 
 ## Credits
-Alane, Danilo, Arthur and Kalebe. Architecture and conventions inspired by Rômulo Henri ([@romhenri](https://github.com/romhenri)). Final project of the Object-Oriented Programming course, Federal University of Paraíba (UFPB).
+Alane, Danilo, Arthur and Kalebe. Final project of the Object-Oriented Programming course, Federal University of Paraíba (UFPB).
 
 <sub>[Source code](https://github.com/AlaneDantass/primordial-night) · [Mod page](https://alanedantass.github.io/primordial-night/) · [Trailer](https://youtu.be/YQi03bo-1lw) · [Short film](https://youtu.be/SfI7VHwOusM) · MIT License</sub>
