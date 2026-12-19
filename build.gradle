@@ -192,6 +192,8 @@ def replaceProperties = [
         mod_authors: mod_authors, mod_description: mod_description
 ]
 processResources {
+    // UTF-8 garante que os acentos do mods.toml (ex.: Programação) saiam certos no Windows
+    filteringCharset = 'UTF-8'
     inputs.properties replaceProperties
     replaceProperties.put 'project', project
 
